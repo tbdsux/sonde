@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/banner.svg" alt="Sonde: self-hosted uptime monitoring" width="100%">
+</p>
+
 # Sonde
 
 Self-hosted uptime monitoring: HTTP/TCP/heartbeat monitors and groups of them, public status pages built from

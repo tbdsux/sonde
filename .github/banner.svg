@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-label="Sonde: self-hosted uptime monitoring">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071416" />
+      <stop offset="1" stop-color="#0c2a27" />
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a877d" />
+      <stop offset="1" stop-color="#10b981" />
+    </linearGradient>
+    <linearGradient id="trace" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#10b981" stop-opacity="0" />
+      <stop offset="0.25" stop-color="#14b8a6" />
+      <stop offset="1" stop-color="#34d399" />
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#5eead4" stroke-opacity="0.06" />
+    </pattern>
+    <filter id="glow" x="-10%" y="-50%" width="120%" height="200%">
+      <feGaussianBlur stdDeviation="6" />
+    </filter>
+  </defs>
+
+  <rect width="1280" height="320" rx="24" fill="url(#bg)" />
+  <rect width="1280" height="320" rx="24" fill="url(#grid)" />
+
+  <!-- Same mark as apps/web/public/favicon.svg, with the sonar ring from BrandMark -->
+  <rect x="84" y="100" width="120" height="120" rx="32" fill="none" stroke="#14b8a6" stroke-opacity="0.35" stroke-width="2" />
+  <g transform="translate(96 112) scale(3)">
+    <rect width="32" height="32" rx="8" fill="url(#tile)" />
+    <path d="M2 12H6L7.5 8L9.5 15L13 6L15.5 18L18 12H22" transform="translate(4 4)" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="236" y="150" font-size="72" font-weight="700" fill="#f0fdfa" letter-spacing="-1.5">Sonde</text>
+    <text x="238" y="192" font-size="26" fill="#99d5cc">Self-hosted uptime monitoring</text>
+    <text x="238" y="228" font-size="18" fill="#5f8f89" letter-spacing="0.5">HTTP · TCP · Heartbeats · Status pages · Alerts</text>
+  </g>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M700 160H860L880 132L900 188L926 92L952 224L976 160H1064L1078 140L1092 176L1106 160H1196" stroke="url(#trace)" stroke-width="10" stroke-opacity="0.35" filter="url(#glow)" />
+    <path d="M700 160H860L880 132L900 188L926 92L952 224L976 160H1064L1078 140L1092 176L1106 160H1196" stroke="url(#trace)" stroke-width="3.5" />
+  </g>
+  <circle cx="1196" cy="160" r="14" fill="#34d399" fill-opacity="0.2" />
+  <circle cx="1196" cy="160" r="6" fill="#34d399" />
+</svg>
