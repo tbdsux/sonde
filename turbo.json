@@ -1,0 +1,57 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "transit": {
+      "dependsOn": [
+        "^transit"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "^build",
+        "transit"
+      ],
+      "outputs": [
+        ".output/**",
+        "dist/**"
+      ]
+    },
+    "lint": {
+      "dependsOn": [
+        "transit"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "transit"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "QUEUE_DATABASE_URL",
+        "CLICKHOUSE_*",
+        "APP_URL",
+        "APP_ENCRYPTION_KEY",
+        "ALLOW_PRIVATE_NETWORK_PROBES",
+        "LOG_LEVEL",
+        "HEALTHZ_PORT"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "transit"
+      ]
+    },
+    "db:migrate": {
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "QUEUE_DATABASE_URL",
+        "CLICKHOUSE_*"
+      ]
+    }
+  }
+}

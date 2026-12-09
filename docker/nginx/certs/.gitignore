@@ -1,0 +1,3 @@
+# TLS certificates for nginx (see docker/nginx/tls.conf.example). Never commit keys.
+*
+!.gitignore

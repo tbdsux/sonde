@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sonde-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@sonde/web", "dev", "--port", "3000", "--strictPort"],
+      "port": 3000
+    },
+    {
+      "name": "sonde-docs",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@sonde/docs", "dev", "--port", "4321"],
+      "port": 4321
+    }
+  ]
+}

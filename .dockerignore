@@ -1,0 +1,16 @@
+**/node_modules
+**/.output
+**/dist
+**/.turbo
+**/.tanstack
+**/.astro
+**/*.tsbuildinfo
+**/*.log
+.git
+.claude
+.env
+.env.*
+!.env.example
+docker/nginx/certs
+# Docs site: not part of any image.
+apps/docs

@@ -1,0 +1,84 @@
+---
+// The dashboard's brand mark: pulse icon on a teal tile. The sonar ring pings on the landing page only.
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title">
+  <span class="mark" aria-hidden="true">
+    <span class="ring"></span>
+    <span class="tile">
+      <svg viewBox="0 0 24 24" width="16" height="16">
+        <path
+          d="M2 12H6L7.5 8L9.5 15L13 6L15.5 18L18 12H22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path>
+      </svg>
+    </span>
+  </span>
+  <span class="name" translate="no">{siteTitle}</span>
+  <span class="suffix">docs</span>
+</a>
+
+<style>
+  .site-title {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    color: var(--sl-color-white);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .mark {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .ring,
+  .tile {
+    grid-area: 1 / 1;
+    border-radius: 0.5rem;
+  }
+
+  .ring {
+    background: color-mix(in oklch, var(--sonde-teal) 40%, transparent);
+  }
+
+  .tile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--sonde-teal), #10b981);
+    box-shadow: 0 4px 10px -3px color-mix(in oklch, var(--sonde-teal) 45%, transparent);
+  }
+
+  .suffix {
+    color: var(--sl-color-gray-3);
+    font-weight: 400;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-has-hero]) .ring {
+      animation: ping 2.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+  }
+
+  @keyframes ping {
+    75%,
+    100% {
+      transform: scale(2);
+      opacity: 0;
+    }
+  }
+</style>

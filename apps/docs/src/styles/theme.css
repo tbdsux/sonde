@@ -1,0 +1,117 @@
+/* Sonde's dashboard palette and type on top of Starlight. Teal is the brand and interaction color;
+   green, amber and red only ever mean status, as in the dashboard's uptime bars. */
+
+:root {
+  --sl-font: "Geist Variable";
+  --sl-font-mono: "Geist Mono Variable";
+
+  --sonde-teal: oklch(0.55 0.11 185);
+  --sonde-up: #0aac23;
+  --sonde-partial: #fbb315;
+  --sonde-down: #dc3c3d;
+
+  /* Dark theme (Starlight's default), from the dashboard's .dark tokens. */
+  --sl-color-accent-low: oklch(0.3 0.05 190);
+  --sl-color-accent: oklch(0.72 0.12 182);
+  --sl-color-accent-high: oklch(0.88 0.07 182);
+  --sl-color-white: oklch(0.97 0.006 200);
+  --sl-color-gray-1: oklch(0.92 0.008 200);
+  --sl-color-gray-2: oklch(0.84 0.012 205);
+  --sl-color-gray-3: oklch(0.7 0.02 210);
+  --sl-color-gray-4: oklch(0.5 0.02 215);
+  --sl-color-gray-5: oklch(0.3 0.02 220);
+  --sl-color-gray-6: oklch(0.21 0.018 220);
+  --sl-color-black: oklch(0.16 0.015 220);
+
+  /* One surface: header and sidebar sit on the page, separated by hairlines. */
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: oklch(0.94 0.035 185);
+  --sl-color-accent: oklch(0.48 0.1 185);
+  --sl-color-accent-high: oklch(0.34 0.07 188);
+  --sl-color-white: oklch(0.2 0.02 220);
+  --sl-color-gray-1: oklch(0.27 0.025 220);
+  --sl-color-gray-2: oklch(0.36 0.025 218);
+  --sl-color-gray-3: oklch(0.5 0.02 215);
+  --sl-color-gray-4: oklch(0.66 0.015 210);
+  --sl-color-gray-5: oklch(0.88 0.01 205);
+  --sl-color-gray-6: oklch(0.95 0.007 200);
+  --sl-color-gray-7: oklch(0.97 0.005 200);
+  --sl-color-black: oklch(0.99 0.003 200);
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+}
+
+/* Type: Geist with the dashboard's tight headings. */
+.sl-markdown-content :is(h1, h2, h3, h4),
+h1[data-page-title] {
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
+h1[data-page-title] {
+  line-height: 1.1;
+}
+
+.sl-markdown-content :is(td, th, li) {
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Tables: quiet headers, the rows carry the content. */
+.sl-markdown-content th:not(:where(.not-content *)) {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  font-weight: 500;
+  border-bottom-color: var(--sl-color-gray-4);
+}
+
+/* Sidebar: the current page gets a teal dot instead of a filled pill. */
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  color: var(--sl-color-white);
+  background-color: transparent;
+}
+
+.sidebar-content a[aria-current="page"]::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-inline-start: -0.875rem;
+  margin-inline-end: 0.4375rem;
+  border-radius: 50%;
+  background: var(--sl-color-accent);
+  box-shadow: 0 0 0 3px var(--sl-color-accent-low);
+}
+
+.sidebar-content a {
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-content a:hover:not([aria-current="page"]) {
+  color: var(--sl-color-white);
+}
+
+/* Code blocks pick up the palette through Starlight's Expressive Code themes; just round them like the dashboard. */
+.expressive-code {
+  --ec-brdRad: 0.625rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}

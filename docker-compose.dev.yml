@@ -1,0 +1,156 @@
+# Local dev. `docker compose -f docker-compose.dev.yml up` runs everything in containers with hot reload:
+# postgres + clickhouse → migrate (pnpm install + migrations) → web (Vite HMR) + worker (tsx watch) + docs, plus Mailpit.
+# Host-based dev instead: `up -d --wait postgres clickhouse mailpit`, then `pnpm dev` on the host.
+name: sonde-dev
+
+# Inside the network the apps use service names; .env's localhost URLs are for host-based dev only.
+x-app-env: &app-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-sonde}:${POSTGRES_PASSWORD:-sonde}@postgres:5432/sonde_app
+  QUEUE_DATABASE_URL: postgres://${POSTGRES_USER:-sonde}:${POSTGRES_PASSWORD:-sonde}@postgres:5432/sonde_queue
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-sonde}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-sonde}
+  CLICKHOUSE_DATABASE: sonde_analytics
+  APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?set APP_ENCRYPTION_KEY in .env}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+# The repo is bind-mounted for live source; every node_modules is a named volume so the host's macOS builds stay out.
+x-node: &node
+  build:
+    dockerfile_inline: |
+      FROM node:24-trixie-slim
+      RUN npm install --global pnpm@12.16.1 && pnpm config set --global store-dir /pnpm/store
+  working_dir: /repo
+  init: true
+  volumes:
+    - .:/repo
+    - node-modules:/repo/node_modules
+    - web-node-modules:/repo/apps/web/node_modules
+    - worker-node-modules:/repo/apps/worker/node_modules
+    - docs-node-modules:/repo/apps/docs/node_modules
+    - clickhouse-node-modules:/repo/packages/clickhouse/node_modules
+    - db-node-modules:/repo/packages/db/node_modules
+    - queue-node-modules:/repo/packages/queue/node_modules
+    - shared-node-modules:/repo/packages/shared/node_modules
+    - pnpm-store:/pnpm/store
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sonde}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sonde}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      # TCP check: the entrypoint's temporary init server only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d sonde_queue"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    environment:
+      CLICKHOUSE_DB: sonde_analytics
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-sonde}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-sonde}
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./docker/clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$${CLICKHOUSE_USER}\" --password \"$${CLICKHOUSE_PASSWORD}\" --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # SMTP catcher. In an SMTP channel use host `mailpit`, port 1025, TLS off (host-based dev: localhost:MAILPIT_SMTP_PORT).
+  # Mailpit is a private address: the worker needs ALLOW_PRIVATE_NETWORK_PROBES=true to send to it.
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "[::1]:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+
+  # One-shot, reruns on every `up`: install deps into the volumes (fast once the store is warm), then
+  # Postgres and ClickHouse migrations through the worker's migrate entry. Both migrators skip what is applied.
+  migrate:
+    <<: *node
+    command: ["sh", "-c", "pnpm install --frozen-lockfile && pnpm --filter @sonde/worker exec node --import tsx src/migrate.ts"]
+    restart: "no"
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+
+  web:
+    <<: *node
+    command: ["pnpm", "--filter", "@sonde/web", "dev", "--host", "0.0.0.0", "--port", "${WEB_PORT:-3000}", "--strictPort"]
+    environment:
+      <<: *app-env
+      # Must be the exact origin the browser opens, or oRPC rejects the request's Origin.
+      APP_URL: http://localhost:${WEB_PORT:-3000}
+    ports:
+      # Same port inside and out, so the URL Vite prints is the one that works; [::1] for browsers resolving localhost to IPv6.
+      - "127.0.0.1:${WEB_PORT:-3000}:${WEB_PORT:-3000}"
+      - "[::1]:${WEB_PORT:-3000}:${WEB_PORT:-3000}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${WEB_PORT:-3000}/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # tsx watch restarts on changes to src/ and to any imported packages/* source.
+  worker:
+    <<: *node
+    command: ["pnpm", "--filter", "@sonde/worker", "dev"]
+    environment:
+      <<: *app-env
+      ALLOW_PRIVATE_NETWORK_PROBES: ${ALLOW_PRIVATE_NETWORK_PROBES:-false}
+      HEALTHZ_PORT: 3001
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Docs site (Astro Starlight) with hot reload. Dev only: docker-compose.yml has no docs service.
+  docs:
+    <<: *node
+    command: ["pnpm", "--filter", "@sonde/docs", "dev", "--host", "0.0.0.0", "--port", "${DOCS_PORT:-4321}"]
+    ports:
+      - "127.0.0.1:${DOCS_PORT:-4321}:${DOCS_PORT:-4321}"
+      - "[::1]:${DOCS_PORT:-4321}:${DOCS_PORT:-4321}"
+    # migrate installs the dependencies into the node_modules volumes.
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:
+  clickhouse-data:
+  pnpm-store:
+  node-modules:
+  web-node-modules:
+  worker-node-modules:
+  docs-node-modules:
+  clickhouse-node-modules:
+  db-node-modules:
+  queue-node-modules:
+  shared-node-modules:

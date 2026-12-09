@@ -1,0 +1,22 @@
+<!-- Keeps ClickHouse comfortable on a 2–4 GB RAM VPS. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+    </logger>
+
+    <!-- Leave half the RAM (container limit if set) for Postgres, Node and the OS. -->
+    <max_server_memory_usage_to_ram_ratio>0.5</max_server_memory_usage_to_ram_ratio>
+
+    <!-- Defaults are sized for dedicated servers (5 GiB mark cache). -->
+    <mark_cache_size>268435456</mark_cache_size>
+    <index_mark_cache_size>67108864</index_mark_cache_size>
+    <uncompressed_cache_size>67108864</uncompressed_cache_size>
+
+    <!-- High-volume self-introspection tables nobody reads on a personal instance. -->
+    <trace_log remove="1"/>
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <query_thread_log remove="1"/>
+    <opentelemetry_span_log remove="1"/>
+    <processors_profile_log remove="1"/>
+</clickhouse>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Pre-commit gate: lint + typecheck through Turborepo's cache.
+# `pnpm install` points git here via the root `prepare` script (core.hooksPath). Skip once with --no-verify.
+exec pnpm exec turbo run lint typecheck --output-logs=errors-only

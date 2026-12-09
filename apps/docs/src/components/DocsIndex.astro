@@ -1,0 +1,88 @@
+---
+// Every page, grouped like the sidebar, with its description. Read from the content collection so it never drifts.
+import { getCollection } from "astro:content";
+
+const SECTIONS = [
+  ["start-here", "Start here"],
+  ["guides", "Guides"],
+  ["self-hosting", "Self-hosting"],
+  ["reference", "Reference"],
+  ["development", "Development"],
+] as const;
+
+const docs = await getCollection("docs");
+const sections = SECTIONS.map(([directory, label]) => ({
+  label,
+  pages: docs
+    .filter((page) => page.id.startsWith(`${directory}/`))
+    .sort((a, b) => (a.data.sidebar.order ?? 0) - (b.data.sidebar.order ?? 0)),
+}));
+---
+
+<div class="index not-content">
+  {
+    sections.map((section) => (
+      <section>
+        <h2>{section.label}</h2>
+        <ul>
+          {section.pages.map((page) => (
+            <li>
+              <a href={`/${page.id}/`}>{page.data.title}</a>
+              <span>{page.data.description}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .index {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 2.5rem 2rem;
+    margin-top: 4rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+
+  h2 {
+    margin: 0 0 1rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-base);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.875rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  a {
+    width: fit-content;
+    color: var(--sl-color-text-accent);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  span {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    line-height: 1.45;
+  }
+</style>

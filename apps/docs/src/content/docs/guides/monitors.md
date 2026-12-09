@@ -1,0 +1,123 @@
+---
+title: Monitors
+description: HTTP, TCP, heartbeat and group monitors, their settings, retries and SSL expiry alerts.
+sidebar:
+  order: 1
+---
+
+A monitor is one thing Sonde watches. There are four types:
+
+| Type | Target | Up when |
+| :-- | :-- | :-- |
+| **HTTP** | An `http://` or `https://` URL | The status code is one of the expected codes and, if set, the body contains the keyword. |
+| **TCP** | `host:port`, e.g. `db.example.com:5432` or `[2001:db8::1]:22` | The TCP handshake completes. |
+| **Heartbeat** | None: Sonde gives you a ping URL | A ping arrives at least once per interval. |
+| **Group** | None | Derived from its members. Never checked itself. |
+
+The type can't be changed after the monitor is created.
+
+## Creating and editing
+
+**Monitors → New monitor** asks only for the name, type, target and interval. Everything else is on the monitor's
+edit sheet once it exists. Only admins can create, edit, pause or delete monitors; viewers can look.
+
+| Setting | Types | Default | Notes |
+| :-- | :-- | :-- | :-- |
+| Check every (seconds) | HTTP, TCP | 300 | 1 to 86 400. |
+| Expected ping every (seconds) | Heartbeat | 300 | 30 to 86 400. |
+| Timeout (ms) | HTTP, TCP | 10 000 | 1 000 to 60 000. |
+| Retries before alerting | HTTP, TCP, Heartbeat | 2 | 0 to 10. See [Retries](#retries). |
+| Method | HTTP | `GET` | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`. |
+| Expected status codes | HTTP | `200-299` | Codes and ranges, comma-separated, e.g. `200-299,301`. |
+| Keyword | HTTP | empty | Text the response body must contain. Case-sensitive; only the first 1 MB is read. |
+| Headers | HTTP | empty | One `Name: value` per line. Stored encrypted. |
+| Body | HTTP | empty | Sent as-is with the request. |
+| SSL expiry alerts | HTTP | `14, 7` | Days before expiry, up to 5 values. Empty turns it off. See [SSL expiry](#ssl-certificate-expiry). |
+| Alert channels | HTTP, TCP, Heartbeat | none | The channels this monitor alerts. |
+| Group | HTTP, TCP, Heartbeat | none | Shown when at least one group exists. |
+| Tags | All | none | Up to 20, shown in the monitor list. |
+
+## HTTP monitors
+
+Each check opens a fresh connection, so DNS lookup, connect, TLS handshake and time to first byte are measured every
+time. Requests send `User-Agent: Sonde uptime monitor` unless you set your own.
+
+- **Redirects** are followed, up to 5. Every hop is checked against the [address rules](/self-hosting/security/#private-addresses-and-ssrf).
+  If the expected codes include the redirect status itself (e.g. `301`), the redirect is not followed and counts as
+  the answer.
+- A `303`, or a `301`/`302` after a `POST`, turns into a `GET` without the body, like browsers do.
+- Your custom headers are only sent to the original origin. A redirect to another host (or from `https` to `http`)
+  drops them, so credentials in an `Authorization` header don't leak.
+
+## TCP monitors
+
+Sonde resolves the host, connects, and counts the monitor up as soon as the handshake completes. Nothing is sent.
+Use it for databases, SSH, mail servers and anything else that isn't HTTP.
+
+## Heartbeat monitors
+
+Heartbeats turn the check around: your job calls Sonde. Use them for cron jobs, backups and queue consumers, where
+"it didn't run" is the failure.
+
+After creating a heartbeat monitor, its page and edit sheet show its **ping URL**:
+
+```
+https://sonde.example.com/api/heartbeat/<token>
+```
+
+Call it with `GET`, `POST` or `HEAD` when the job succeeds. For example, in a crontab:
+
+```sh
+*/15 * * * * /usr/local/bin/backup.sh && curl -fsS -m 10 --retry 3 https://sonde.example.com/api/heartbeat/<token> > /dev/null
+```
+
+- Once a minute, Sonde looks for heartbeats whose last ping (or creation, if never pinged) is older than the interval.
+  Each of those sweeps counts as one failure, so **retries are extra minutes of grace**: with the default 2, a ping
+  can be about two minutes late before the monitor goes down.
+- A ping marks the monitor up and resolves an open incident.
+- Pings sent while the monitor is paused are still recorded, so resuming doesn't flag a healthy job as late.
+- Sonde allows 60 pings per minute per token. See [HTTP endpoints](/reference/endpoints/#heartbeat-ping) for responses.
+
+The token is the only secret in the URL: anyone who has it can ping the monitor.
+
+## Groups
+
+A group collects monitors that belong together, such as the API, the database and the queue of one service.
+
+- Add a monitor to a group from the monitor's own edit sheet (**Group**). Groups don't nest.
+- A group is never checked and has no interval, channels or retries of its own.
+- **Status**: down if any member is down; otherwise up if any member is up; paused if all members are paused;
+  otherwise pending.
+- **Uptime** is the average of its members' uptime.
+- On a [status page](/guides/status-pages/), a group is a single line under one public name. Its members stay hidden.
+
+## Retries
+
+A failed HTTP or TCP check is not trusted at once. Sonde re-runs it 5 to 10 seconds later, up to **Retries before
+alerting** times. The monitor goes down, and an incident opens, only when every one of those checks fails: with the
+default 2, the third failure in a row. One passing check resets the count.
+
+Set retries to 0 to alert on the first failure.
+
+## SSL certificate expiry
+
+For `https://` monitors, every check reads the server certificate's expiry date. When the days left drop to a
+threshold, Sonde sends one SSL expiry alert to the monitor's channels.
+
+- With `14, 7`, you get an alert at 14 days left and another at 7.
+- Each threshold alerts once per certificate. When the certificate is renewed, the thresholds reset.
+- An expired or invalid certificate fails the check itself (`tls_error`), which opens an incident.
+
+## Pause, resume and check now
+
+- **Pause** stops a monitor's checks and alerts. A monitor that was down keeps its incident open until it recovers.
+  Groups can't be paused: pause their members.
+- **Resume** sets the monitor to pending. HTTP and TCP monitors are checked right away.
+- **Check now** queues an immediate check of an active HTTP or TCP monitor. If one is already queued, nothing more
+  is added.
+
+## Check results
+
+Every check is stored with its status, status code, response time, timing breakdown and, when it failed, an error code
+and message. See [Check error codes](/reference/check-errors/) for what each code means, and the
+[Dashboard](/guides/dashboard/) for where they show up.

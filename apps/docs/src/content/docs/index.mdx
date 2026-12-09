@@ -1,0 +1,25 @@
+---
+title: Self-hosted uptime monitoring
+description: Sonde checks your websites, APIs, servers and cron jobs, opens incidents, sends alerts and publishes status pages.
+template: splash
+hero:
+  title: Uptime monitoring you run yourself
+  tagline: Sonde checks your websites, APIs, servers and cron jobs, opens an incident when one goes down, alerts you, and keeps a public status page up to date. All from one Docker Compose file on your own server.
+  actions:
+    - text: Install Sonde
+      link: /self-hosting/installation/
+    - text: Read the introduction
+      link: /start-here/introduction/
+      variant: minimal
+---
+
+import DocsIndex from "../../components/DocsIndex.astro";
+import IncidentTimeline from "../../components/IncidentTimeline.astro";
+
+## What happens when a check fails
+
+<IncidentTimeline />
+
+Retries, alert channels and SSL warnings are set per monitor. [How incidents work](/guides/incidents/)
+
+<DocsIndex />

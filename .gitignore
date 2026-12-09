@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+.output/
+.turbo/
+.tanstack/
+.astro/
+*.tsbuildinfo
+
+# Env files (keep the example)
+.env
+.env.*
+!.env.example
+
+# Logs and OS noise
+*.log
+.DS_Store
