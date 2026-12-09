@@ -89,3 +89,7 @@ Startup order: `postgres` + `clickhouse` healthy → `migrate` (one-shot: Postgr
 
 Docker restarts crashed containers (`restart: unless-stopped`), but plain Compose does not restart a container
 only because its healthcheck fails.
+
+## License
+
+[MIT](LICENSE)
