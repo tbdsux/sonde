@@ -5,11 +5,10 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { StatusBadge } from "~/components/features/monitors/status-badge";
 import { Badge } from "~/components/ui/badge";
 import { Button, buttonVariants } from "~/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardLink, CardTitle } from "~/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { Skeleton } from "~/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
-import { memberCountLabel, membersByGroup, nestMonitors } from "~/lib/monitor-groups";
-import { openRowLink } from "~/lib/row-link";
+import { memberCountLabel, membersByGroup } from "~/lib/monitor-groups";
 import { useCanManage } from "~/lib/use-can-manage";
 import { orpc } from "~/orpc/client";
 
@@ -36,8 +35,11 @@ function formatAgo(date: Date | null) {
 function MonitorsPage() {
   // Polls so check results show up without a reload.
   const monitors = useQuery(orpc.monitors.list.queryOptions({ refetchInterval: 5000 }));
-  const memberCounts = new Map([...membersByGroup(monitors.data ?? [])].map(([groupId, members]) => [groupId, members.length]));
   const canManage = useCanManage();
+  const members = membersByGroup(monitors.data ?? []);
+  const topLevel = (monitors.data ?? []).filter((monitor) => monitor.parentId === null);
+  const ungrouped = topLevel.filter((monitor) => monitor.type !== "group");
+  const groups = topLevel.filter((monitor) => monitor.type === "group");
 
   return (
     <main className="space-y-4 p-6">
@@ -50,7 +52,13 @@ function MonitorsPage() {
           </Link>
         ) : null}
       </div>
-      {monitors.isPending ? <Skeleton className="h-40 w-full" /> : null}
+      {monitors.isPending ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} className="h-44 rounded-xl" />
+          ))}
+        </div>
+      ) : null}
       {monitors.isError ? (
         <div className="flex items-center gap-4 text-sm">
           <span className="text-destructive">Couldn't load monitors: {monitors.error.message}</span>
@@ -78,61 +86,77 @@ function MonitorsPage() {
         </Empty>
       ) : null}
       {monitors.data && monitors.data.length > 0 ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Target</TableHead>
-              <TableHead>Every</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Last check</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {nestMonitors(monitors.data).map(({ monitor, isMember }) => (
-              <TableRow key={monitor.id} className="cursor-pointer" onClick={openRowLink}>
-                <TableCell className={isMember ? "pl-8" : undefined}>
-                  <Link to="/monitors/$monitorId" params={{ monitorId: monitor.id }} className="font-medium hover:underline">
-                    {monitor.name}
-                  </Link>
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    <Badge variant="outline">{monitor.type}</Badge>
-                    {monitor.tags.map((tag) => (
-                      <Badge key={tag} variant="secondary">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                </TableCell>
-                {monitor.type === "group" ? (
-                  <>
-                    <TableCell className="text-muted-foreground">{memberCountLabel(memberCounts.get(monitor.id) ?? 0)}</TableCell>
-                    <TableCell>—</TableCell>
-                    <TableCell>
-                      <StatusBadge status={monitor.status} />
-                    </TableCell>
-                    <TableCell>—</TableCell>
-                  </>
-                ) : (
-                  <>
-                    <TableCell className="max-w-xs truncate font-mono text-xs">
-                      {monitor.heartbeatUrl ?? monitor.targetUrl}
-                    </TableCell>
-                    <TableCell>{monitor.intervalSeconds}s</TableCell>
-                    <TableCell>
-                      <StatusBadge status={monitor.status} />
-                    </TableCell>
-                    <TableCell>{formatAgo(monitor.lastCheckedAt)}</TableCell>
-                  </>
-                )}
-                <TableCell className="text-right">{canManage ? <MonitorActions monitor={monitor} /> : null}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <div className="space-y-8">
+          {ungrouped.length > 0 ? <MonitorGrid monitors={ungrouped} canManage={canManage} /> : null}
+          {groups.map((group) => {
+            const groupMembers = members.get(group.id) ?? [];
+
+            return (
+              <section key={group.id} className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold">
+                    <Link to="/monitors/$monitorId" params={{ monitorId: group.id }} className="hover:underline">
+                      {group.name}
+                    </Link>
+                  </h2>
+                  <StatusBadge status={group.status} />
+                  <span className="text-sm text-muted-foreground">{memberCountLabel(groupMembers.length)}</span>
+                  {group.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary">
+                      {tag}
+                    </Badge>
+                  ))}
+                  {canManage ? <MonitorActions monitor={group} /> : null}
+                </div>
+                {groupMembers.length > 0 ? <MonitorGrid monitors={groupMembers} canManage={canManage} /> : null}
+              </section>
+            );
+          })}
+        </div>
       ) : null}
     </main>
+  );
+}
+
+function MonitorGrid({ monitors, canManage }: { monitors: Monitor[]; canManage: boolean }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {monitors.map((monitor) => (
+        <MonitorCard key={monitor.id} monitor={monitor} canManage={canManage} />
+      ))}
+    </div>
+  );
+}
+
+function MonitorCard({ monitor, canManage }: { monitor: Monitor; canManage: boolean }) {
+  return (
+    <Card className="transition-shadow hover:ring-foreground/20">
+      <CardHeader>
+        <CardTitle className="min-w-0 truncate">
+          <CardLink render={<Link to="/monitors/$monitorId" params={{ monitorId: monitor.id }} />}>{monitor.name}</CardLink>
+        </CardTitle>
+        <CardDescription className="min-w-0 truncate font-mono text-xs">{monitor.heartbeatUrl ?? monitor.targetUrl}</CardDescription>
+        <CardAction>
+          <StatusBadge status={monitor.status} />
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-1">
+        <Badge variant="outline">{monitor.type}</Badge>
+        {monitor.tags.map((tag) => (
+          <Badge key={tag} variant="secondary">
+            {tag}
+          </Badge>
+        ))}
+      </CardContent>
+      <CardContent className="text-xs text-muted-foreground">
+        Every {monitor.intervalSeconds}s · checked {formatAgo(monitor.lastCheckedAt)}
+      </CardContent>
+      {canManage ? (
+        <CardFooter>
+          <MonitorActions monitor={monitor} />
+        </CardFooter>
+      ) : null}
+    </Card>
   );
 }
 
@@ -148,8 +172,7 @@ function MonitorActions({ monitor }: { monitor: Monitor }) {
   const isGroup = monitor.type === "group";
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex justify-end gap-2">
+    <div className="flex flex-1 flex-wrap items-center gap-2">
         {monitor.type === "heartbeat" || isGroup ? null : (
           <Button
             variant="outline"
@@ -179,6 +202,7 @@ function MonitorActions({ monitor }: { monitor: Monitor }) {
         <Button
           variant="destructive"
           size="sm"
+          className="ms-auto"
           disabled={remove.isPending}
           onClick={() => {
             const consequence = isGroup ? "Its monitors stay, ungrouped." : "Its incidents are deleted too.";
@@ -191,8 +215,7 @@ function MonitorActions({ monitor }: { monitor: Monitor }) {
           <HugeiconsIcon icon={Delete02Icon} data-icon="inline-start" />
           Delete
         </Button>
-      </div>
-      {error ? <span className="text-xs text-destructive">{error.message}</span> : null}
+      {error ? <span className="basis-full text-xs text-destructive">{error.message}</span> : null}
     </div>
   );
 }
