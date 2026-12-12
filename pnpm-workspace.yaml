@@ -5,3 +5,5 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - pg-boss@12.41.0
+  - '@tbdhdev/auth-password@0.1.0'
+  - '@tbdhdev/auth-session@0.1.0'

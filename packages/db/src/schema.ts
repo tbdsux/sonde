@@ -81,7 +81,8 @@ export const accounts = pgTable("accounts", {
     .references(() => users.id, { onDelete: "cascade" }),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
-  // scrypt hash (apps/web/src/lib/password.ts). Never returned from a procedure.
+  // @tbdhdev/auth-password hash, or a Better Auth one until its next sign-in (apps/web/src/lib/password.ts). Never
+  // returned from a procedure.
   password: text("password"),
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),

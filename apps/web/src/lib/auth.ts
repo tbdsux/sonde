@@ -1,71 +1,75 @@
-// Email/password sessions: an opaque random token in an HttpOnly cookie, its SHA-256 in the sessions table.
-import { createHash, randomBytes } from "node:crypto";
-import { deleteCookie, getCookie, setCookie } from "@orpc/server/helpers";
+// Email/password sessions via @tbdhdev/auth-session: an opaque random token in an HttpOnly cookie, its SHA-256 in the
+// sessions table.
 import { accounts, db, sessions, users } from "@sonde/db";
-import { and, eq, gt } from "drizzle-orm";
+import { createDatabaseSession, parseCookies, serializeCookie } from "@tbdhdev/auth-session";
+import { and, eq } from "drizzle-orm";
 import { env } from "./env";
-import { verifyPassword } from "./password";
+import { hashPassword, passwordNeedsRehash, verifyPassword } from "./password";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const SESSION_TTL_MS = 7 * DAY_MS;
+const DAY_S = 24 * 60 * 60;
+const SESSION_TTL_S = 7 * DAY_S;
 // A session still in use a day after its last extension gets a fresh week.
-const REFRESH_AFTER_MS = DAY_MS;
+const REFRESH_AFTER_S = DAY_S;
 
 const secure = new URL(env.APP_URL).protocol === "https:";
 // __Host-: the browser only keeps it Secure, host-only and on path /.
 const COOKIE = secure ? "__Host-sonde_session" : "sonde_session";
-const COOKIE_OPTIONS = { httpOnly: true, secure, sameSite: "lax", path: "/" } as const;
+// The library defaults to HttpOnly, SameSite=Lax, Path=/ and Secure; plain-http instances must drop Secure.
+const COOKIE_OPTIONS = { secure };
+
+const dbSession = createDatabaseSession({ maxAge: SESSION_TTL_S, cookieName: COOKIE, cookie: COOKIE_OPTIONS });
 
 const USER_COLUMNS = { id: users.id, name: users.name, email: users.email, role: users.role };
 
-// Unknown emails still pay for one scrypt run, so response time doesn't reveal which accounts exist. Precomputed (of a
-// random, discarded password): a match is ignored anyway, and nothing runs scrypt at import time.
-const DUMMY_HASH =
-  "6363f91238f7e3cae2e63980dc5212a4:32bacf484e9da4dbfc1665b7f24bae3a2eb0ba0f33908685f8dedfd05232fb263f1600b262432975807a1b83915d5061b288af9bd3a4c00afaaa2ee06c8d22ae";
-
-// Stored hashed: a leaked sessions table can't be replayed as cookies.
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("base64url");
-}
+// Unknown emails still pay for one hash run, so response time doesn't reveal which accounts exist. Precomputed (of a
+// random, discarded password): a match is ignored anyway, and nothing hashes at import time.
+const DUMMY_HASH = "$scrypt$ln=14,r=8,p=5$SycJob+BBhlNYWC0rz6Ouw$65YfeHJTqzCZDYiGD5xoS7oqBfMQ+6s1S54Qm82/92w";
 
 // `resHeaders` is undefined for in-process SSR calls: cookies set there are dropped.
 export async function createSession(userId: string, resHeaders: Headers | undefined) {
-  const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+  const { session, cookie } = await dbSession.create(userId);
 
-  await db.insert(sessions).values({ userId, token: hashToken(token), expiresAt });
-  setCookie(resHeaders, COOKIE, token, { ...COOKIE_OPTIONS, expires: expiresAt });
+  await db.insert(sessions).values(session);
+  resHeaders?.append("Set-Cookie", cookie);
 }
 
 // The signed-in user, or null. Extends a session in use and clears a cookie that no longer matches one.
 // Only extends when it can also send the cookie: an SSR call (no `resHeaders`) would push the row's expiry past the
 // browser cookie's, so the next HTTP call would skip the refresh and the cookie would expire under an active user.
 export async function getSession(reqHeaders: Headers, resHeaders: Headers | undefined) {
-  const token = getCookie(reqHeaders, COOKIE);
+  const token = parseCookies(reqHeaders.get("cookie"))[COOKIE];
 
   if (!token) {
     return null;
   }
 
-  const now = Date.now();
-  const [row] = await db
-    .select({ id: sessions.id, expiresAt: sessions.expiresAt, user: USER_COLUMNS })
-    .from(sessions)
-    .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.token, hashToken(token)), gt(sessions.expiresAt, new Date(now))))
-    .limit(1);
+  // `find` gets the token's hash; the library rejects malformed tokens and expired rows.
+  const row = await dbSession.get(reqHeaders, async (tokenHash) => {
+    const [found] = await db
+      .select({ id: sessions.id, expiresAt: sessions.expiresAt, user: USER_COLUMNS })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(eq(sessions.token, tokenHash))
+      .limit(1);
+
+    return found;
+  });
 
   if (!row) {
-    deleteCookie(resHeaders, COOKIE, COOKIE_OPTIONS);
+    resHeaders?.append("Set-Cookie", dbSession.destroy());
 
     return null;
   }
 
-  if (resHeaders && row.expiresAt.getTime() - now < SESSION_TTL_MS - REFRESH_AFTER_MS) {
-    const expiresAt = new Date(now + SESSION_TTL_MS);
+  const now = Date.now();
 
-    await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, row.id));
-    setCookie(resHeaders, COOKIE, token, { ...COOKIE_OPTIONS, expires: expiresAt });
+  if (resHeaders && row.expiresAt.getTime() - now < (SESSION_TTL_S - REFRESH_AFTER_S) * 1000) {
+    await db
+      .update(sessions)
+      .set({ expiresAt: new Date(now + SESSION_TTL_S * 1000) })
+      .where(eq(sessions.id, row.id));
+    // The library doesn't slide sessions: re-send the same token with a fresh Max-Age.
+    resHeaders.append("Set-Cookie", serializeCookie(COOKIE, token, { ...COOKIE_OPTIONS, maxAge: SESSION_TTL_S }));
   }
 
   return { user: row.user };
@@ -74,16 +78,24 @@ export async function getSession(reqHeaders: Headers, resHeaders: Headers | unde
 // Starts a session and returns the user, or null for a wrong email or password.
 export async function signIn(email: string, password: string, resHeaders: Headers | undefined) {
   const [row] = await db
-    .select({ user: USER_COLUMNS, hash: accounts.password })
+    .select({ user: USER_COLUMNS, accountId: accounts.id, hash: accounts.password })
     .from(users)
     .innerJoin(accounts, and(eq(accounts.userId, users.id), eq(accounts.providerId, "credential")))
     .where(eq(users.email, email.toLowerCase()))
     .limit(1);
-  // `||`: an empty stored hash falls back to the dummy and fails closed instead of throwing.
+  // `||`: an empty stored hash falls back to the dummy and fails closed.
   const valid = await verifyPassword(row?.hash || DUMMY_HASH, password);
 
   if (!row?.hash || !valid) {
     return null;
+  }
+
+  // Moves Better Auth hashes (and older settings) to the current format while the plain password is at hand.
+  if (passwordNeedsRehash(row.hash)) {
+    await db
+      .update(accounts)
+      .set({ password: await hashPassword(password) })
+      .where(eq(accounts.id, row.accountId));
   }
 
   await createSession(row.user.id, resHeaders);
@@ -93,12 +105,17 @@ export async function signIn(email: string, password: string, resHeaders: Header
 
 // Revokes the caller's session, if any, and clears the cookie. Returns the signed-out user's id, or null.
 export async function signOut(reqHeaders: Headers, resHeaders: Headers | undefined) {
-  const token = getCookie(reqHeaders, COOKIE);
-  const [row] = token
-    ? await db.delete(sessions).where(eq(sessions.token, hashToken(token))).returning({ userId: sessions.userId })
-    : [];
+  // Deletes inside `find`, the only place the library hands out the token's hash.
+  const row = await dbSession.get(reqHeaders, async (tokenHash) => {
+    const [deleted] = await db
+      .delete(sessions)
+      .where(eq(sessions.token, tokenHash))
+      .returning({ userId: sessions.userId, expiresAt: sessions.expiresAt });
 
-  deleteCookie(resHeaders, COOKIE, COOKIE_OPTIONS);
+    return deleted;
+  });
+
+  resHeaders?.append("Set-Cookie", dbSession.destroy());
 
   return row?.userId ?? null;
 }
