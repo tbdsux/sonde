@@ -1,4 +1,5 @@
-// sonde_app schema. users/sessions/accounts/verifications keep Better Auth's core schema; verifications is unused.
+// sonde_app schema. users/sessions/accounts/verifications/passkeys keep Better Auth's schema; verifications holds passkey
+// challenges.
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -81,7 +82,8 @@ export const accounts = pgTable("accounts", {
     .references(() => users.id, { onDelete: "cascade" }),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
-  // scrypt hash (apps/web/src/lib/password.ts). Never returned from a procedure.
+  // @tbdhdev/auth-password hash, or a Better Auth one until its next sign-in (apps/web/src/lib/password.ts). Never
+  // returned from a procedure.
   password: text("password"),
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
@@ -101,6 +103,27 @@ export const verifications = pgTable("verifications", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// WebAuthn credentials (@tbdhdev/auth-passkey builds the rows). public_key is its base64url COSE key.
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    credentialID: text("credential_id").notNull().unique(),
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type", { enum: ["singleDevice", "multiDevice"] }).notNull(),
+    backedUp: boolean("backed_up").notNull(),
+    transports: text("transports"),
+    aaguid: text("aaguid"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("idx_passkeys_user_id").on(t.userId)],
+);
 
 export const instanceSettings = pgTable(
   "instance_settings",

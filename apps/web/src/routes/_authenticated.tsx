@@ -1,10 +1,10 @@
-import { Alert02Icon, Logout01Icon, Notification03Icon, PulseRectangle01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Logout01Icon, Notification03Icon, PulseRectangle01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { BrandMark } from "~/components/brand-mark";
 import { ThemeToggle } from "~/components/theme-toggle";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { orpc } from "~/orpc/client";
 
 const NAV_LINKS = [
@@ -63,6 +63,9 @@ function AuthenticatedLayout() {
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <span className="hidden text-muted-foreground lg:inline">{user.email}</span>
+          <Link to="/settings" aria-label="Settings" title="Settings" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+            <HugeiconsIcon icon={Settings02Icon} />
+          </Link>
           <ThemeToggle />
           <Button
             variant="outline"

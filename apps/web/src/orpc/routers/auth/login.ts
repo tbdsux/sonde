@@ -24,7 +24,7 @@ export const login = publicProcedure.input(loginInputSchema).handler(async ({ in
     throw new ORPCError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again in a minute." });
   }
 
-  const user = await signIn(input.email, input.password, context.resHeaders);
+  const user = await signIn(input.email, input.password, context.headers, context.resHeaders);
 
   if (!user) {
     logger.warn(audit, "login failed");
