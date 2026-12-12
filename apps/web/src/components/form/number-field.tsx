@@ -9,7 +9,7 @@ export function NumberField({ label, description, ...inputProps }: NumberFieldPr
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   return (
-    <Field data-invalid={isInvalid}>
+    <Field invalid={isInvalid}>
       <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
       <Input
         {...inputProps}

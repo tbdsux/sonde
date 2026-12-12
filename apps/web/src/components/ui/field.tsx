@@ -1,13 +1,19 @@
-import { useMemo } from "react"
+import { createContext, use, useMemo } from "react"
+import { Field as FieldPrimitive } from "@base-ui/react/field"
+import { Fieldset as FieldsetPrimitive } from "@base-ui/react/fieldset"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { Label } from "~/components/ui/label"
 import { Separator } from "~/components/ui/separator"
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+// Base UI's Label, Description and Error throw outside <Field.Root>, so outside a
+// Field (a FieldSet's description, a label wrapping a choice card) they render plain elements.
+const InsideFieldContext = createContext(false)
+
+function FieldSet({ className, ...props }: FieldsetPrimitive.Root.Props) {
   return (
-    <fieldset
+    <FieldsetPrimitive.Root
       data-slot="field-set"
       className={cn(
         "flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
@@ -22,9 +28,11 @@ function FieldLegend({
   className,
   variant = "legend",
   ...props
-}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+}: FieldsetPrimitive.Legend.Props & { variant?: "legend" | "label" }) {
   return (
-    <legend
+    <FieldsetPrimitive.Legend
+      // A real <legend> keeps the fieldset layout; Base UI still links it with aria-labelledby.
+      render={<legend />}
       data-slot="field-legend"
       data-variant={variant}
       className={cn(
@@ -50,7 +58,7 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const fieldVariants = cva(
-  "group/field flex w-full gap-2 data-[invalid=true]:text-destructive",
+  "group/field flex w-full gap-2 data-invalid:text-destructive",
   {
     variants: {
       orientation: {
@@ -71,13 +79,27 @@ function Field({
   className,
   orientation = "vertical",
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+}: FieldPrimitive.Root.Props & VariantProps<typeof fieldVariants>) {
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
+    <InsideFieldContext value>
+      <FieldPrimitive.Root
+        data-slot="field"
+        data-orientation={orientation}
+        className={cn(fieldVariants({ orientation }), className)}
+        {...props}
+      />
+    </InsideFieldContext>
+  )
+}
+
+function FieldItem({ className, ...props }: FieldPrimitive.Item.Props) {
+  return (
+    <FieldPrimitive.Item
+      data-slot="field-item"
+      className={cn(
+        "flex items-center gap-2 has-[>[data-slot=field-content]]:items-start",
+        className
+      )}
       {...props}
     />
   )
@@ -100,16 +122,20 @@ function FieldLabel({
   className,
   ...props
 }: React.ComponentProps<typeof Label>) {
-  return (
-    <Label
-      data-slot="field-label"
-      className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50 *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
-        "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
-        className
-      )}
-      {...props}
-    />
+  const labelProps = {
+    "data-slot": "field-label",
+    className: cn(
+      "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-disabled/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-focus-visible:border-ring has-[>[data-slot=field]]:has-focus-visible:ring-3 has-[>[data-slot=field]]:has-focus-visible:ring-ring/50 *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+      "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
+      className
+    ),
+    ...props,
+  }
+
+  return use(InsideFieldContext) ? (
+    <FieldPrimitive.Label render={<Label />} {...labelProps} />
+  ) : (
+    <Label {...labelProps} />
   )
 }
 
@@ -118,7 +144,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit items-center gap-2 text-sm font-medium group-data-disabled/field:opacity-50",
         className
       )}
       {...props}
@@ -127,17 +153,21 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      data-slot="field-description"
-      className={cn(
-        "text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
-        "last:mt-0 nth-last-2:-mt-1",
-        "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-        className
-      )}
-      {...props}
-    />
+  const descriptionProps = {
+    "data-slot": "field-description",
+    className: cn(
+      "text-start text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+      "last:mt-0 nth-last-2:-mt-1",
+      "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+      className
+    ),
+    ...props,
+  }
+
+  return use(InsideFieldContext) ? (
+    <FieldPrimitive.Description {...descriptionProps} />
+  ) : (
+    <p {...descriptionProps} />
   )
 }
 
@@ -173,52 +203,51 @@ function FieldSeparator({
 
 function FieldError({
   className,
-  children,
   errors,
+  match,
   ...props
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>
+  match?: FieldPrimitive.Error.Props["match"]
 }) {
-  const content = useMemo(() => {
-    if (children) {
-      return children
-    }
-
-    if (!errors?.length) {
-      return null
-    }
-
+  const insideField = use(InsideFieldContext)
+  const messages = useMemo(() => {
     const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
-    ]
+      ...new Map(errors?.map((error) => [error?.message, error])).values(),
+    ].filter((error) => error?.message)
 
-    if (uniqueErrors?.length == 1) {
+    if (uniqueErrors.length <= 1) {
       return uniqueErrors[0]?.message
     }
 
     return (
-      <ul className="ml-4 flex list-disc flex-col gap-1">
-        {uniqueErrors.map(
-          (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>
-        )}
+      <ul className="ms-4 flex list-disc flex-col gap-1">
+        {uniqueErrors.map((error, index) => (
+          <li key={index}>{error?.message}</li>
+        ))}
       </ul>
     )
-  }, [children, errors])
+  }, [errors])
 
-  if (!content) {
-    return null
+  const errorProps = {
+    role: "alert",
+    "data-slot": "field-error",
+    className: cn("text-sm font-normal text-destructive", className),
+    // Without children or `errors`, Base UI shows the browser's own message.
+    ...(messages ? { children: messages } : {}),
+    ...props,
+  }
+
+  if (!insideField) {
+    return errorProps.children ? <div {...errorProps} /> : null
   }
 
   return (
-    <div
-      role="alert"
-      data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
-      {...props}
-    >
-      {content}
-    </div>
+    <FieldPrimitive.Error
+      // With `errors`, a form library decides; otherwise Base UI shows it when validation fails.
+      match={match ?? (errors ? Boolean(messages) : undefined)}
+      {...errorProps}
+    />
   )
 }
 
@@ -232,5 +261,6 @@ export {
   FieldSeparator,
   FieldSet,
   FieldContent,
+  FieldItem,
   FieldTitle,
 }

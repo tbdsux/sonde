@@ -23,7 +23,7 @@ export function TagsField({ label }: { label: string }) {
   }
 
   return (
-    <Field data-invalid={isInvalid}>
+    <Field invalid={isInvalid}>
       <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
       {field.state.value.length > 0 ? (
         <div className="flex flex-wrap gap-1">

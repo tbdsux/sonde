@@ -96,6 +96,7 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
                       <FieldLabel htmlFor={field.name}>Group</FieldLabel>
                       <Select
                         value={field.state.value ?? NO_GROUP}
+                        items={[{ value: NO_GROUP, label: "No group" }, ...groups.map((group) => ({ value: group.id, label: group.name }))]}
                         onValueChange={(value) => {
                           field.handleChange(value === NO_GROUP ? null : value);
                         }}

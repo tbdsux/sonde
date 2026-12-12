@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { StatusBadge } from "~/components/features/monitors/status-badge";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
@@ -44,12 +44,10 @@ function MonitorsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Monitors</h1>
         {canManage ? (
-          <Button asChild>
-            <Link to="/monitors/new">
-              <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
-              New monitor
-            </Link>
-          </Button>
+          <Link to="/monitors/new" className={buttonVariants()}>
+            <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+            New monitor
+          </Link>
         ) : null}
       </div>
       {monitors.isPending ? <Skeleton className="h-40 w-full" /> : null}

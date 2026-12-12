@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { QueryError } from "~/components/features/analytics/query-error";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
@@ -35,12 +35,10 @@ export function MonitorStatusPages() {
         </CardDescription>
         {canManage ? (
           <CardAction>
-            <Button size="sm" asChild>
-              <Link to="/monitors/$monitorId/status-pages/new" params={{ monitorId: monitor.id }}>
-                <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
-                New status page
-              </Link>
-            </Button>
+            <Link to="/monitors/$monitorId/status-pages/new" params={{ monitorId: monitor.id }} className={buttonVariants({ size: "sm" })}>
+              <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+              New status page
+            </Link>
           </CardAction>
         ) : null}
       </CardHeader>
@@ -107,26 +105,23 @@ function StatusPageActions({ statusPage }: { statusPage: StatusPage }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" asChild>
-          <a href={`/status/${statusPage.slug}`} target="_blank" rel="noreferrer">
-            <HugeiconsIcon icon={LinkSquare02Icon} data-icon="inline-start" />
-            View
-          </a>
-        </Button>
+        <a href={`/status/${statusPage.slug}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <HugeiconsIcon icon={LinkSquare02Icon} data-icon="inline-start" />
+          View
+        </a>
         {canManage ? (
           <>
             {/* data-row-target: a click anywhere on the row opens the editor (see openRowLink). */}
-            <Button variant="outline" size="sm" asChild>
-              <Link
-                to="/monitors/$monitorId/status-pages/$statusPageId"
-                params={{ monitorId: monitor.id, statusPageId: statusPage.id }}
-                search={isListed ? {} : { add: true }}
-                data-row-target
-              >
-                <HugeiconsIcon icon={isListed ? PencilEdit02Icon : Add01Icon} data-icon="inline-start" />
-                {isListed ? "Edit" : "Add to page"}
-              </Link>
-            </Button>
+            <Link
+              to="/monitors/$monitorId/status-pages/$statusPageId"
+              params={{ monitorId: monitor.id, statusPageId: statusPage.id }}
+              search={isListed ? {} : { add: true }}
+              data-row-target
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <HugeiconsIcon icon={isListed ? PencilEdit02Icon : Add01Icon} data-icon="inline-start" />
+              {isListed ? "Edit" : "Add to page"}
+            </Link>
             <Button
               variant="destructive"
               size="sm"

@@ -24,7 +24,7 @@ export function CheckboxGroupField({ label, options, empty }: CheckboxGroupField
               onBlur={field.handleBlur}
               onCheckedChange={(checked) => {
                 field.handleChange(
-                  checked === true ? [...field.state.value, option.value] : field.state.value.filter((value) => value !== option.value),
+                  checked ? [...field.state.value, option.value] : field.state.value.filter((value) => value !== option.value),
                 );
               }}
             />

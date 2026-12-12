@@ -10,7 +10,7 @@ import { QueryError } from "~/components/features/analytics/query-error";
 import type { StatusPageEditSlots, StatusPageView } from "~/components/features/status-pages/status-page-body";
 import { StatusPageBody } from "~/components/features/status-pages/status-page-body";
 import { useAppForm } from "~/components/form/use-app-form";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { FieldError } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
@@ -189,10 +189,12 @@ export function StatusPageEditor({ defaultValues, savedValues = defaultValues, i
               <div className="space-y-2">
                 {unselected.length > 0 ? (
                   // Always empty: picking an option adds it to the page.
-                  <Select
-                    value=""
+                  <Select<string>
+                    value={null}
                     onValueChange={(id) => {
-                      field.pushValue({ monitorId: id, displayName: monitorNames.get(id) ?? "" });
+                      if (id !== null) {
+                        field.pushValue({ monitorId: id, displayName: monitorNames.get(id) ?? "" });
+                      }
                     }}
                   >
                     <SelectTrigger className="w-full border-dashed" aria-label="Add a monitor or group">
@@ -228,12 +230,10 @@ export function StatusPageEditor({ defaultValues, savedValues = defaultValues, i
         }}
         className="sticky top-16 z-30 flex flex-wrap items-center gap-x-5 gap-y-2 border-b bg-background/90 px-4 py-2 backdrop-blur-lg sm:px-8"
       >
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/monitors/$monitorId" params={{ monitorId }}>
-            <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" />
-            Discard
-          </Link>
-        </Button>
+        <Link to="/monitors/$monitorId" params={{ monitorId }} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" />
+          Discard
+        </Link>
         <span className="text-sm font-medium">{isEdit ? "Editing status page" : "New status page"}</span>
         <form.Field name="slug">
           {(field) => (
@@ -263,7 +263,7 @@ export function StatusPageEditor({ defaultValues, savedValues = defaultValues, i
                 id="status-page-published"
                 checked={field.state.value}
                 onCheckedChange={(checked) => {
-                  field.handleChange(checked === true);
+                  field.handleChange(checked);
                 }}
               />
               <Label htmlFor="status-page-published">Published</Label>
