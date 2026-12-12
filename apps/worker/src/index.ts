@@ -4,7 +4,7 @@ import { db } from "@sonde/db";
 import { createBoss, createQueues, workQueue } from "@sonde/queue";
 import { logger } from "@sonde/shared/logger";
 import { dispatchAlert } from "./consumers/alert-dispatch";
-import { cleanupExpiredSessions } from "./consumers/maintenance";
+import { cleanupExpired } from "./consumers/maintenance";
 import { sweepHeartbeats } from "./consumers/heartbeat-sweep";
 import { dispatchDueMonitors } from "./consumers/monitor-dispatch";
 import { RETRY_DELAY_SECONDS, runMonitorCheck } from "./consumers/monitor-check";
@@ -40,7 +40,7 @@ await workQueue(
 );
 await workQueue(boss, "alert-dispatch", { localConcurrency: ALERT_CONCURRENCY }, (data) => dispatchAlert(boss, data));
 await workQueue(boss, "heartbeat-sweep", {}, () => sweepHeartbeats(boss));
-await workQueue(boss, "maintenance-cleanup", {}, cleanupExpiredSessions);
+await workQueue(boss, "maintenance-cleanup", {}, cleanupExpired);
 
 const healthServer = startHealthServer(boss, env.HEALTHZ_PORT);
 

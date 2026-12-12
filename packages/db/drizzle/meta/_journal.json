@@ -29,6 +29,13 @@
       "when": 1796646560886,
       "tag": "0003_monitor_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797091162342,
+      "tag": "0004_passkeys",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,15 @@
-import { Login01Icon } from "@hugeicons/core-free-icons";
+import { FingerPrintIcon, Login01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { loginInputSchema } from "@sonde/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { BrandMark } from "~/components/brand-mark";
 import { useAppForm } from "~/components/form/use-app-form";
+import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
-import { FieldError, FieldGroup } from "~/components/ui/field";
-import { orpc } from "~/orpc/client";
+import { FieldError, FieldGroup, FieldSeparator } from "~/components/ui/field";
+import { getPasskeyCredential, passkeyErrorMessage } from "~/lib/webauthn";
+import { client, orpc } from "~/orpc/client";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: ({ context }) => {
@@ -21,14 +23,19 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const login = useMutation(
-    orpc.auth.login.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.auth.me.key() });
-        await navigate({ to: "/" });
-      },
-    }),
-  );
+  const onSuccess = async () => {
+    await queryClient.invalidateQueries({ queryKey: orpc.auth.me.key() });
+    await navigate({ to: "/" });
+  };
+  const login = useMutation(orpc.auth.login.mutationOptions({ onSuccess }));
+  const passkeyLogin = useMutation({
+    mutationFn: async () => {
+      const { challengeId, options } = await client.auth.passkeyLoginOptions();
+
+      return client.auth.passkeyLogin({ challengeId, response: await getPasskeyCredential(options) });
+    },
+    onSuccess,
+  });
   const form = useAppForm({
     defaultValues: { email: "", password: "" },
     validators: { onSubmit: loginInputSchema },
@@ -71,6 +78,20 @@ function LoginPage() {
               <form.AppForm>
                 <form.SubmitButton>Sign in</form.SubmitButton>
               </form.AppForm>
+              <FieldSeparator>or</FieldSeparator>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={passkeyLogin.isPending}
+                onClick={() => {
+                  passkeyLogin.mutate();
+                }}
+              >
+                <HugeiconsIcon icon={FingerPrintIcon} data-icon="inline-start" />
+                Sign in with a passkey
+              </Button>
+              {passkeyLogin.error ? <FieldError>{passkeyErrorMessage(passkeyLogin.error)}</FieldError> : null}
             </FieldGroup>
           </form>
         </CardContent>

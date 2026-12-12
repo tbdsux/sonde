@@ -1,9 +1,11 @@
 // Email/password sessions via @tbdhdev/auth-session: an opaque random token in an HttpOnly cookie, its SHA-256 in the
 // sessions table.
-import { accounts, db, sessions, users } from "@sonde/db";
+import { accounts, db, passkeys, sessions, users } from "@sonde/db";
+import { type AuthenticationResponse, PasskeyError, verifyAuthentication } from "@tbdhdev/auth-passkey";
 import { createDatabaseSession, parseCookies, serializeCookie } from "@tbdhdev/auth-session";
 import { and, eq } from "drizzle-orm";
 import { env } from "./env";
+import { EXPECTED } from "./passkeys";
 import { hashPassword, passwordNeedsRehash, verifyPassword } from "./password";
 
 const DAY_S = 24 * 60 * 60;
@@ -98,6 +100,38 @@ export async function signIn(email: string, password: string, resHeaders: Header
       .where(eq(accounts.id, row.accountId));
   }
 
+  await createSession(row.user.id, resHeaders);
+
+  return row.user;
+}
+
+// Starts a session for the passkey's owner and returns the user, or null for an unknown passkey or a failed check.
+// `challenge` is the one this response must sign, already taken from storage.
+export async function signInWithPasskey(response: AuthenticationResponse, challenge: string, resHeaders: Headers | undefined) {
+  const [row] = await db
+    .select({ id: passkeys.id, credentialID: passkeys.credentialID, publicKey: passkeys.publicKey, counter: passkeys.counter, user: USER_COLUMNS })
+    .from(passkeys)
+    .innerJoin(users, eq(users.id, passkeys.userId))
+    .where(eq(passkeys.credentialID, response.id))
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  let counter: number;
+
+  try {
+    counter = await verifyAuthentication(response, { challenge, ...EXPECTED }, row);
+  } catch (error) {
+    if (error instanceof PasskeyError) {
+      return null;
+    }
+
+    throw error;
+  }
+
+  await db.update(passkeys).set({ counter }).where(eq(passkeys.id, row.id));
   await createSession(row.user.id, resHeaders);
 
   return row.user;
