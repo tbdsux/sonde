@@ -1,3 +1,4 @@
+import { accountRouter } from "./account/_route";
 import { alertsRouter } from "./alerts/_route";
 import { analyticsRouter } from "./analytics/_route";
 import { authRouter } from "./auth/_route";
@@ -14,6 +15,7 @@ export const appRouter = {
   alerts: alertsRouter,
   statusPages: statusPagesRouter,
   passkeys: passkeysRouter,
+  account: accountRouter,
 };
 
 export type AppRouter = typeof appRouter;

@@ -3,7 +3,7 @@
 import { accounts, db, passkeys, sessions, users } from "@sonde/db";
 import { type AuthenticationResponse, PasskeyError, verifyAuthentication } from "@tbdhdev/auth-passkey";
 import { createDatabaseSession, parseCookies, serializeCookie } from "@tbdhdev/auth-session";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { env } from "./env";
 import { EXPECTED } from "./passkeys";
 import { hashPassword, passwordNeedsRehash, verifyPassword } from "./password";
@@ -74,7 +74,7 @@ export async function getSession(reqHeaders: Headers, resHeaders: Headers | unde
     resHeaders.append("Set-Cookie", serializeCookie(COOKIE, token, { ...COOKIE_OPTIONS, maxAge: SESSION_TTL_S }));
   }
 
-  return { user: row.user };
+  return { id: row.id, user: row.user };
 }
 
 // Starts a session and returns the user, or null for a wrong email or password.
@@ -103,6 +103,28 @@ export async function signIn(email: string, password: string, resHeaders: Header
   await createSession(row.user.id, resHeaders);
 
   return row.user;
+}
+
+// False for a wrong current password. Signs out the user's other sessions: whoever knew the old password may hold one.
+export async function changeUserPassword(userId: string, keepSessionId: string, currentPassword: string, newPassword: string) {
+  const [account] = await db
+    .select({ id: accounts.id, hash: accounts.password })
+    .from(accounts)
+    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, "credential")))
+    .limit(1);
+
+  if (!account?.hash || !(await verifyPassword(account.hash, currentPassword))) {
+    return false;
+  }
+
+  const hash = await hashPassword(newPassword);
+
+  await db.transaction(async (tx) => {
+    await tx.update(accounts).set({ password: hash }).where(eq(accounts.id, account.id));
+    await tx.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, keepSessionId)));
+  });
+
+  return true;
 }
 
 // Starts a session for the passkey's owner and returns the user, or null for an unknown passkey or a failed check.
