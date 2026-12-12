@@ -18,8 +18,8 @@ import type { orpc } from "~/orpc/client";
 export type StatusPageView = Awaited<ReturnType<typeof orpc.statusPages.view.call>>;
 
 const TONE_CLASSES: Record<OverallTone, string> = {
-  up: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  partial: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  up: "border-success/30 bg-success/10 text-success",
+  partial: "border-warning/30 bg-warning/10 text-warning",
   down: "border-destructive/30 bg-destructive/10 text-destructive",
   none: "border-border bg-muted text-muted-foreground",
 };
@@ -64,7 +64,7 @@ export function StatusPageBody({
         </div>
         {edit?.description ?? (page.description ? <p className="text-muted-foreground">{page.description}</p> : null)}
         {page.isPublished ? null : (
-          <p className="text-sm text-amber-700 dark:text-amber-400">Unpublished: only signed-in users can see this page.</p>
+          <p className="text-sm text-warning">Unpublished: only signed-in users can see this page.</p>
         )}
       </header>
       <div role="status" className={cn("rounded-xl border px-5 py-4 text-lg font-medium", TONE_CLASSES[overall.tone])}>

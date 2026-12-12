@@ -7,14 +7,10 @@ import type { orpc } from "~/orpc/client";
 
 type Incident = Awaited<ReturnType<typeof orpc.incidents.list.call>>[number];
 
-const STATUS_CLASSES = {
-  open: "bg-destructive/10 text-destructive",
-  acknowledged: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  resolved: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-};
+const STATUS_TONES = { open: "destructive", acknowledged: "warning", resolved: "success" } as const;
 
-export function IncidentStatusBadge({ status }: { status: keyof typeof STATUS_CLASSES }) {
-  return <Badge className={STATUS_CLASSES[status]}>{status}</Badge>;
+export function IncidentStatusBadge({ status }: { status: keyof typeof STATUS_TONES }) {
+  return <Badge tone={STATUS_TONES[status]}>{status}</Badge>;
 }
 
 // Unresolved incidents are still running, so their duration counts up to now.
