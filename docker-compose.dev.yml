@@ -133,7 +133,8 @@ services:
   # Docs site (Astro Starlight) with hot reload. Dev only: docker-compose.yml has no docs service.
   docs:
     <<: *node
-    command: ["pnpm", "--filter", "@sonde/docs", "dev", "--host", "0.0.0.0", "--port", "${DOCS_PORT:-4321}"]
+    # --ignore-lock: the bind-mounted .astro/dev.json outlives the container, and a new container reuses its PID.
+    command: ["pnpm", "--filter", "@sonde/docs", "dev", "--host", "0.0.0.0", "--port", "${DOCS_PORT:-4321}", "--ignore-lock"]
     ports:
       - "127.0.0.1:${DOCS_PORT:-4321}:${DOCS_PORT:-4321}"
       - "[::1]:${DOCS_PORT:-4321}:${DOCS_PORT:-4321}"
