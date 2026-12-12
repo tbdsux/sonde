@@ -27,9 +27,13 @@ const USER_COLUMNS = { id: users.id, name: users.name, email: users.email, role:
 // random, discarded password): a match is ignored anyway, and nothing hashes at import time.
 const DUMMY_HASH = "$scrypt$ln=14,r=8,p=5$SycJob+BBhlNYWC0rz6Ouw$65YfeHJTqzCZDYiGD5xoS7oqBfMQ+6s1S54Qm82/92w";
 
-// `resHeaders` is undefined for in-process SSR calls: cookies set there are dropped.
-export async function createSession(userId: string, resHeaders: Headers | undefined) {
-  const { session, cookie } = await dbSession.create(userId);
+// `resHeaders` is undefined for in-process SSR calls: cookies set there are dropped. The user agent and IP (X-Real-IP,
+// set by nginx) only label the session in settings.
+export async function createSession(userId: string, reqHeaders: Headers, resHeaders: Headers | undefined) {
+  const { session, cookie } = await dbSession.create(userId, {
+    ipAddress: reqHeaders.get("x-real-ip") ?? undefined,
+    userAgent: reqHeaders.get("user-agent")?.slice(0, 512),
+  });
 
   await db.insert(sessions).values(session);
   resHeaders?.append("Set-Cookie", cookie);
@@ -78,7 +82,7 @@ export async function getSession(reqHeaders: Headers, resHeaders: Headers | unde
 }
 
 // Starts a session and returns the user, or null for a wrong email or password.
-export async function signIn(email: string, password: string, resHeaders: Headers | undefined) {
+export async function signIn(email: string, password: string, reqHeaders: Headers, resHeaders: Headers | undefined) {
   const [row] = await db
     .select({ user: USER_COLUMNS, accountId: accounts.id, hash: accounts.password })
     .from(users)
@@ -100,7 +104,7 @@ export async function signIn(email: string, password: string, resHeaders: Header
       .where(eq(accounts.id, row.accountId));
   }
 
-  await createSession(row.user.id, resHeaders);
+  await createSession(row.user.id, reqHeaders, resHeaders);
 
   return row.user;
 }
@@ -129,7 +133,12 @@ export async function changeUserPassword(userId: string, keepSessionId: string, 
 
 // Starts a session for the passkey's owner and returns the user, or null for an unknown passkey or a failed check.
 // `challenge` is the one this response must sign, already taken from storage.
-export async function signInWithPasskey(response: AuthenticationResponse, challenge: string, resHeaders: Headers | undefined) {
+export async function signInWithPasskey(
+  response: AuthenticationResponse,
+  challenge: string,
+  reqHeaders: Headers,
+  resHeaders: Headers | undefined,
+) {
   const [row] = await db
     .select({ id: passkeys.id, credentialID: passkeys.credentialID, publicKey: passkeys.publicKey, counter: passkeys.counter, user: USER_COLUMNS })
     .from(passkeys)
@@ -154,7 +163,7 @@ export async function signInWithPasskey(response: AuthenticationResponse, challe
   }
 
   await db.update(passkeys).set({ counter }).where(eq(passkeys.id, row.id));
-  await createSession(row.user.id, resHeaders);
+  await createSession(row.user.id, reqHeaders, resHeaders);
 
   return row.user;
 }

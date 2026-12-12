@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PasskeysCard } from "~/components/features/settings/passkeys-card";
 import { PasswordCard } from "~/components/features/settings/password-card";
 import { ProfileCard } from "~/components/features/settings/profile-card";
+import { SessionsCard } from "~/components/features/settings/sessions-card";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
@@ -17,6 +18,7 @@ function SettingsPage() {
       <ProfileCard />
       <PasswordCard />
       <PasskeysCard />
+      <SessionsCard />
     </main>
   );
 }

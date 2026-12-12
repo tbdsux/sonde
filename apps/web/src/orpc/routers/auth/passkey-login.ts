@@ -14,7 +14,7 @@ export const passkeyLogin = publicProcedure.input(passkeyLoginInputSchema).handl
     throw new ORPCError("UNAUTHORIZED", { message: "The passkey request expired. Try again." });
   }
 
-  const user = await signInWithPasskey(input.response, challenge, context.resHeaders);
+  const user = await signInWithPasskey(input.response, challenge, context.headers, context.resHeaders);
 
   if (!user) {
     logger.warn({ ip }, "passkey login failed");

@@ -42,7 +42,7 @@ export const setupAdmin = publicProcedure.input(setupAdminInputSchema).handler(a
   });
 
   logger.info({ userId, email, ip: context.headers.get("x-real-ip") }, "superadmin created");
-  await createSession(userId, context.resHeaders);
+  await createSession(userId, context.headers, context.resHeaders);
 
   return { ok: true };
 });
