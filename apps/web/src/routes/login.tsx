@@ -62,10 +62,10 @@ function LoginPage() {
           >
             <FieldGroup>
               <form.AppField name="email">
-                {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
+                {(field) => <field.TextField label="Email" type="email" autoComplete="email" placeholder="you@example.com" />}
               </form.AppField>
               <form.AppField name="password">
-                {(field) => <field.PasswordField label="Password" autoComplete="current-password" />}
+                {(field) => <field.PasswordField label="Password" autoComplete="current-password" placeholder="Enter your password" />}
               </form.AppField>
               {login.error ? <FieldError>{login.error.message}</FieldError> : null}
               <form.AppForm>

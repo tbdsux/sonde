@@ -2,7 +2,7 @@ import { Field, FieldError, FieldLabel } from "~/components/ui/field";
 import { PasswordInput } from "~/components/ui/password-input";
 import { useFieldContext } from "./form-context";
 
-export function PasswordField({ label, autoComplete }: { label: string; autoComplete: "current-password" | "new-password" }) {
+export function PasswordField({ label, autoComplete, placeholder }: { label: string; autoComplete: "current-password" | "new-password"; placeholder?: string }) {
   const field = useFieldContext<string>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
@@ -13,6 +13,7 @@ export function PasswordField({ label, autoComplete }: { label: string; autoComp
         id={field.name}
         name={field.name}
         autoComplete={autoComplete}
+        placeholder={placeholder}
         value={field.state.value}
         onBlur={field.handleBlur}
         onChange={(event) => {
