@@ -9,14 +9,17 @@ export function SelectField({ label, options, disabled }: SelectFieldProps) {
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   return (
-    <Field data-invalid={isInvalid}>
+    <Field invalid={isInvalid}>
       <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
       <Select
         name={field.name}
         value={field.state.value}
         disabled={disabled}
+        items={options}
         onValueChange={(value) => {
-          field.handleChange(value);
+          if (value !== null) {
+            field.handleChange(value);
+          }
         }}
       >
         <SelectTrigger id={field.name} className="w-full" onBlur={field.handleBlur} aria-invalid={isInvalid}>

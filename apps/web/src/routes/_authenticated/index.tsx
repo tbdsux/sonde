@@ -85,7 +85,7 @@ function SummaryCards({ monitors: rows }: { monitors: MonitorWithUptime[] }) {
   const down = monitors.filter((monitor) => monitor.status === "down").length;
   const cards = [
     ["Monitors", String(monitors.length), "text-primary", PulseRectangle01Icon],
-    ["Up", String(up), up > 0 ? "text-emerald-600 dark:text-emerald-400" : "", CheckmarkCircle02Icon],
+    ["Up", String(up), up > 0 ? "text-success" : "", CheckmarkCircle02Icon],
     ["Down", String(down), down > 0 ? "text-destructive" : "", AlertCircleIcon],
     [`Average uptime (${range})`, formatUptime(average), "", PercentCircleIcon],
   ] as const;

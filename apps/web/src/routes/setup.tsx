@@ -76,10 +76,10 @@ function SetupPage() {
                 {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
               </form.AppField>
               <form.AppField name="password">
-                {(field) => <field.TextField label="Password" type="password" autoComplete="new-password" />}
+                {(field) => <field.PasswordField label="Password" autoComplete="new-password" />}
               </form.AppField>
               <form.AppField name="confirmPassword">
-                {(field) => <field.TextField label="Confirm password" type="password" autoComplete="new-password" />}
+                {(field) => <field.PasswordField label="Confirm password" autoComplete="new-password" />}
               </form.AppField>
               <form.AppField name="appName">
                 {(field) => <field.TextField label="Instance name" />}

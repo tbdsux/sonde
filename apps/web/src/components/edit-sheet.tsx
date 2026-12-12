@@ -12,12 +12,10 @@ export function EditSheet({ title, description, children }: { title: string; des
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        {/* data-row-target: a click anywhere on a table row opens this sheet (see openRowLink). */}
-        <Button variant="outline" size="sm" data-row-target>
-          <HugeiconsIcon icon={PencilEdit02Icon} data-icon="inline-start" />
-          Edit
-        </Button>
+      {/* data-row-target: a click anywhere on a table row opens this sheet (see openRowLink). */}
+      <SheetTrigger render={<Button variant="outline" size="sm" data-row-target />}>
+        <HugeiconsIcon icon={PencilEdit02Icon} data-icon="inline-start" />
+        Edit
       </SheetTrigger>
       <SheetContent className="gap-0 data-[side=right]:sm:max-w-lg">
         <SheetHeader className="border-b">

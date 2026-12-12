@@ -13,7 +13,7 @@ export function CheckboxField({ label, description }: { label: string; descripti
         checked={field.state.value}
         onBlur={field.handleBlur}
         onCheckedChange={(checked) => {
-          field.handleChange(checked === true);
+          field.handleChange(checked);
         }}
       />
       <FieldContent>

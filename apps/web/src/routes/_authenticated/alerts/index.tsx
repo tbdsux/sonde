@@ -5,7 +5,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { EditChannelSheet } from "~/components/features/alerts/edit-channel-sheet";
 import { QueryError } from "~/components/features/analytics/query-error";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
@@ -33,12 +33,10 @@ function AlertsPage() {
           <p className="text-sm text-muted-foreground">Link channels to monitors in each monitor's settings.</p>
         </div>
         {canManage ? (
-          <Button asChild>
-            <Link to="/alerts/new">
-              <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
-              New channel
-            </Link>
-          </Button>
+          <Link to="/alerts/new" className={buttonVariants()}>
+            <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+            New channel
+          </Link>
         ) : null}
       </div>
       {channels.isPending ? <Skeleton className="h-40 w-full" /> : null}
