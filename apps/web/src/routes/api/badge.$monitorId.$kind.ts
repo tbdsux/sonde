@@ -2,7 +2,18 @@ import { ANALYTICS_RANGES } from "@sonde/shared";
 import { logger } from "@sonde/shared/logger";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { BADGE_KINDS, BADGE_STYLES, GREY, renderBadge, statusBadge, toBadgeColor, uptimeBadge } from "~/lib/badges";
+import {
+  BADGE_KINDS,
+  BADGE_STYLES,
+  GREY,
+  certBadge,
+  defaultBadgeLabel,
+  renderBadge,
+  responseBadge,
+  statusBadge,
+  toBadgeColor,
+  uptimeBadge,
+} from "~/lib/badges";
 import { getUptimeWithGroups, selectWithMembers, withGroupStatus } from "~/lib/monitors";
 import { createRateLimiter } from "~/lib/rate-limit";
 
@@ -10,16 +21,26 @@ import { createRateLimiter } from "~/lib/rate-limit";
 const isAllowed = createRateLimiter({ limit: 120, windowMs: 60_000 });
 
 // The color goes into an SVG attribute: only what toBadgeColor recognizes gets through.
-const colorSchema = z.string().transform(toBadgeColor).pipe(z.string());
+const colorSchema = z.string().transform(toBadgeColor).pipe(z.string()).optional();
+const textSchema = z.string().trim().min(1).max(64).optional();
 
 const badgeSchema = z.object({
   monitorId: z.uuid(),
   kind: z.enum(BADGE_KINDS),
   range: z.enum(ANALYTICS_RANGES).default("30d"),
-  label: z.string().trim().min(1).max(64).optional(),
+  label: textSchema,
   style: z.enum(BADGE_STYLES).default("flat"),
-  color: colorSchema.optional(),
-  labelColor: colorSchema.optional(),
+  color: colorSchema,
+  labelColor: colorSchema,
+  // Status badge only.
+  upMessage: textSchema,
+  downMessage: textSchema,
+  pausedMessage: textSchema,
+  pendingMessage: textSchema,
+  upColor: colorSchema,
+  downColor: colorSchema,
+  pausedColor: colorSchema,
+  pendingColor: colorSchema,
 });
 
 // Errors are badges too, so an embed shows what went wrong instead of a broken image.
@@ -45,7 +66,7 @@ async function handleBadge(request: Request, params: { monitorId: string; kind: 
     return svgResponse(renderBadge("badge", "invalid", GREY), 400);
   }
 
-  const { monitorId, kind, range, label, style, color, labelColor } = parsed.data;
+  const { monitorId, kind, range, label, style, color, labelColor, ...statusOverrides } = parsed.data;
   const options = { style, color, labelColor };
   // Errors keep the asked-for shape but stay grey, so they don't pass for a result.
   const errorOptions = { style, labelColor };
@@ -63,20 +84,28 @@ async function handleBadge(request: Request, params: { monitorId: string; kind: 
     return svgResponse(renderBadge(label ?? "badge", "not found", GREY, errorOptions), 404);
   }
 
+  const badgeLabel = label ?? defaultBadgeLabel(kind, range);
+
   if (kind === "status") {
-    return svgResponse(statusBadge(monitor.status, label, options));
+    return svgResponse(statusBadge(monitor.status, badgeLabel, options, statusOverrides));
   }
 
-  const uptimeLabel = label ?? `${range} uptime`;
+  if (kind === "cert") {
+    return svgResponse(certBadge(monitor.sslExpiresAt, badgeLabel, options));
+  }
 
   try {
-    const uptime = await getUptimeWithGroups(rows);
+    const stats = (await getUptimeWithGroups(rows)).get(monitorId);
 
-    return svgResponse(uptimeBadge(uptime.get(monitorId)?.uptime[range] ?? null, uptimeLabel, options));
+    return svgResponse(
+      kind === "uptime"
+        ? uptimeBadge(stats?.uptime[range] ?? null, badgeLabel, options)
+        : responseBadge(stats?.avgResponseMs24h ?? null, badgeLabel, options),
+    );
   } catch (err) {
-    logger.error({ monitorId, err }, "badge uptime unavailable");
+    logger.error({ monitorId, kind, err }, "badge data unavailable");
 
-    return svgResponse(renderBadge(uptimeLabel, "unavailable", GREY, errorOptions), 503);
+    return svgResponse(renderBadge(badgeLabel, "unavailable", GREY, errorOptions), 503);
   }
 }
 

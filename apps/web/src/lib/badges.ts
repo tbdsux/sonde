@@ -1,12 +1,18 @@
 // Shields-style SVG badges served by /api/badge. Pure, so client-safe.
-import { formatUptime } from "./analytics-format";
+import type { AnalyticsRange } from "@sonde/shared";
+import { formatMs, formatUptime } from "./analytics-format";
 
-type Status = "pending" | "up" | "down" | "paused";
-
-export const BADGE_KINDS = ["status", "uptime"] as const;
+export const BADGE_KINDS = ["status", "uptime", "response", "cert"] as const;
+export const BADGE_STATUSES = ["up", "down", "paused", "pending"] as const;
 export const BADGE_STYLES = ["flat", "flat-square", "for-the-badge"] as const;
 
+export type BadgeStatus = (typeof BADGE_STATUSES)[number];
+
+export type BadgeKind = (typeof BADGE_KINDS)[number];
 export type BadgeStyle = (typeof BADGE_STYLES)[number];
+
+// The status badge's own text and color per status, e.g. { downMessage: "outage", downColor: "#fe7d37" }.
+export type StatusOverrides = Partial<Record<`${BadgeStatus}Message` | `${BadgeStatus}Color`, string>>;
 
 // Colors are "#rrggbb", as toBadgeColor returns them. `color` replaces the message's own color.
 export interface BadgeOptions {
@@ -20,9 +26,11 @@ const DARK_GREY = "#555555";
 const BRIGHT_GREEN = "#44cc11";
 const GREEN = "#97ca00";
 const YELLOW = "#dfb317";
+const ORANGE = "#fe7d37";
 const RED = "#e05d44";
+const DAY_MS = 86_400_000;
 
-const STATUS_COLORS: Record<Status, string> = { up: BRIGHT_GREEN, down: RED, paused: GREY, pending: GREY };
+const STATUS_COLORS: Record<BadgeStatus, string> = { up: BRIGHT_GREEN, down: RED, paused: GREY, pending: GREY };
 
 // shields.io's color names, so its badge URLs carry over.
 const NAMED_COLORS = new Map([
@@ -30,7 +38,7 @@ const NAMED_COLORS = new Map([
   ["green", GREEN],
   ["yellowgreen", "#a4a61d"],
   ["yellow", YELLOW],
-  ["orange", "#fe7d37"],
+  ["orange", ORANGE],
   ["red", RED],
   ["blue", "#007ec6"],
   ["grey", DARK_GREY],
@@ -134,8 +142,15 @@ export function renderBadge(label: string, message: string, color: string, optio
   ].join("");
 }
 
-export function statusBadge(status: Status, label = "status", options: BadgeOptions = {}) {
-  return renderBadge(label, status, STATUS_COLORS[status], options);
+export function defaultBadgeLabel(kind: BadgeKind, range: AnalyticsRange) {
+  return { status: "status", uptime: `${range} uptime`, response: "response time", cert: "certificate" }[kind];
+}
+
+// A status's own color beats `color`, which beats the default.
+export function statusBadge(status: BadgeStatus, label = "status", options: BadgeOptions = {}, overrides: StatusOverrides = {}) {
+  const color = overrides[`${status}Color`];
+
+  return renderBadge(label, overrides[`${status}Message`] ?? status, STATUS_COLORS[status], color ? { ...options, color } : options);
 }
 
 function uptimeColor(ratio: number) {
@@ -155,4 +170,47 @@ export function uptimeBadge(ratio: number | null, label: string, options: BadgeO
   return ratio === null
     ? renderBadge(label, "no data", GREY, options)
     : renderBadge(label, formatUptime(ratio), uptimeColor(ratio), options);
+}
+
+function responseColor(ms: number) {
+  if (ms <= 200) {
+    return BRIGHT_GREEN;
+  }
+
+  if (ms <= 500) {
+    return GREEN;
+  }
+
+  return ms <= 1000 ? YELLOW : ORANGE;
+}
+
+// `ms` is the 24h average of successful checks; null without any.
+export function responseBadge(ms: number | null, label: string, options: BadgeOptions = {}) {
+  return ms === null ? renderBadge(label, "no data", GREY, options) : renderBadge(label, formatMs(ms), responseColor(ms), options);
+}
+
+// `expiresAt` is null until a check reads a certificate.
+export function certBadge(expiresAt: Date | null, label: string, options: BadgeOptions = {}, now = Date.now()) {
+  if (expiresAt === null) {
+    return renderBadge(label, "no data", GREY, options);
+  }
+
+  const msLeft = expiresAt.getTime() - now;
+  const days = Math.floor(msLeft / DAY_MS);
+
+  if (msLeft <= 0) {
+    return renderBadge(label, "expired", RED, options);
+  }
+
+  if (days === 0) {
+    return renderBadge(label, "expires today", ORANGE, options);
+  }
+
+  const message = `${String(days)} day${days === 1 ? "" : "s"} left`;
+
+  if (days > 14) {
+    return renderBadge(label, message, BRIGHT_GREEN, options);
+  }
+
+  return renderBadge(label, message, days > 7 ? YELLOW : ORANGE, options);
 }

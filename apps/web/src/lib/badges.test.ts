@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { renderBadge, statusBadge, textWidth, toBadgeColor, uptimeBadge } from "./badges";
+import { certBadge, defaultBadgeLabel, renderBadge, responseBadge, statusBadge, textWidth, toBadgeColor, uptimeBadge } from "./badges";
 
 void test("label text from the query string can't break out of the SVG", () => {
   const svg = renderBadge(`<script>alert("x")</script>&'`, "up", "#44cc11");
@@ -69,4 +69,48 @@ void test("styles change the shape: flat-square has square corners, for-the-badg
   // The title keeps the real text, and capitals drop the text shadow.
   assert.match(svg, /<title>api: up<\/title>/);
   assert.doesNotMatch(svg, /fill-opacity/);
+});
+
+void test("a status's own text and color beat the shared color", () => {
+  const overrides = { downMessage: "outage", downColor: "#fe7d37", upMessage: "operational" };
+
+  assert.match(statusBadge("down", "API", {}, overrides), /<title>API: outage<\/title>/);
+  assert.match(statusBadge("down", "API", { color: "#007ec6" }, overrides), /fill="#fe7d37"/);
+  assert.doesNotMatch(statusBadge("down", "API", { color: "#007ec6" }, overrides), /#007ec6/);
+  // Up has its own text but no own color: the shared color applies.
+  assert.match(statusBadge("up", "API", { color: "#007ec6" }, overrides), /<title>API: operational<\/title>/);
+  assert.match(statusBadge("up", "API", { color: "#007ec6" }, overrides), /fill="#007ec6"/);
+  assert.match(statusBadge("paused", "API", {}, overrides), /<title>API: paused<\/title>/);
+});
+
+void test("response time badges show the 24h average, colored by speed", () => {
+  assert.match(responseBadge(123.4, "response time"), /<title>response time: 123 ms<\/title>/);
+  assert.match(responseBadge(200, "x"), /#44cc11/);
+  assert.match(responseBadge(450, "x"), /#97ca00/);
+  assert.match(responseBadge(900, "x"), /#dfb317/);
+  assert.match(responseBadge(2500, "x"), /#fe7d37/);
+  assert.match(responseBadge(null, "x"), /<title>x: no data<\/title>/);
+});
+
+void test("certificate badges count whole days left and turn red once expired", () => {
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  const inDays = (days: number) => new Date(now + days * 86_400_000);
+
+  assert.match(certBadge(inDays(40), "certificate", {}, now), /<title>certificate: 40 days left<\/title>/);
+  assert.match(certBadge(inDays(40), "x", {}, now), /#44cc11/);
+  assert.match(certBadge(inDays(10.5), "x", {}, now), /<title>x: 10 days left<\/title>/);
+  assert.match(certBadge(inDays(10.5), "x", {}, now), /#dfb317/);
+  assert.match(certBadge(inDays(1.5), "x", {}, now), /<title>x: 1 day left<\/title>/);
+  assert.match(certBadge(inDays(1.5), "x", {}, now), /#fe7d37/);
+  assert.match(certBadge(inDays(0.5), "x", {}, now), /<title>x: expires today<\/title>/);
+  assert.match(certBadge(inDays(-3), "x", {}, now), /<title>x: expired<\/title>/);
+  assert.match(certBadge(inDays(-3), "x", {}, now), /#e05d44/);
+  assert.match(certBadge(null, "x", {}, now), /<title>x: no data<\/title>/);
+});
+
+void test("each kind has its own default label", () => {
+  assert.equal(defaultBadgeLabel("status", "7d"), "status");
+  assert.equal(defaultBadgeLabel("uptime", "7d"), "7d uptime");
+  assert.equal(defaultBadgeLabel("response", "7d"), "response time");
+  assert.equal(defaultBadgeLabel("cert", "7d"), "certificate");
 });

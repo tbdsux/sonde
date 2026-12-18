@@ -8,8 +8,18 @@ import { Field, FieldError, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "~/components/ui/input-group";
 import { useMonitorDetail } from "~/contexts/monitor-detail-context";
-import { escapeXml, statusBadge, toBadgeColor, uptimeBadge } from "~/lib/badges";
-import type { BadgeOptions, BadgeStyle } from "~/lib/badges";
+import {
+  BADGE_KINDS,
+  BADGE_STATUSES,
+  certBadge,
+  defaultBadgeLabel,
+  escapeXml,
+  responseBadge,
+  statusBadge,
+  toBadgeColor,
+  uptimeBadge,
+} from "~/lib/badges";
+import type { BadgeKind, BadgeOptions, BadgeStatus, BadgeStyle, StatusOverrides } from "~/lib/badges";
 import { useCanManage } from "~/lib/use-can-manage";
 import { orpc } from "~/orpc/client";
 
@@ -25,10 +35,19 @@ const STYLES: Record<BadgeStyle, { label: string }> = {
   "for-the-badge": { label: "For the badge" },
 };
 
-type Format = keyof typeof FORMATS;
-type Kind = "status" | "uptime";
+// The names of the colors statusBadge uses by default.
+const STATUS_COLOR_NAMES: Record<BadgeStatus, string> = { up: "brightgreen", down: "red", paused: "lightgrey", pending: "lightgrey" };
 
-// Public status and uptime badges for READMEs and sites: turned on per monitor, styled, then copied as a snippet.
+const NO_OVERRIDES: Record<BadgeStatus, { message: string; color: string }> = {
+  up: { message: "", color: "" },
+  down: { message: "", color: "" },
+  paused: { message: "", color: "" },
+  pending: { message: "", color: "" },
+};
+
+type Format = keyof typeof FORMATS;
+
+// Public badges for READMEs and sites: turned on per monitor, styled, then copied as a snippet.
 export function MonitorBadges() {
   const { monitor, range } = useMonitorDetail();
   const canManage = useCanManage();
@@ -36,7 +55,8 @@ export function MonitorBadges() {
   const [format, setFormat] = useState<Format>("markdown");
   const [style, setStyle] = useState<BadgeStyle>("flat");
   const [colors, setColors] = useState({ color: "", labelColor: "" });
-  const [labels, setLabels] = useState<Record<Kind, string>>({ status: "", uptime: "" });
+  const [labels, setLabels] = useState<Record<BadgeKind, string>>({ status: "", uptime: "", response: "", cert: "" });
+  const [perStatus, setPerStatus] = useState(NO_OVERRIDES);
   const setBadge = useMutation(
     orpc.monitors.setBadge.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.analytics.overview.key() }),
@@ -52,25 +72,48 @@ export function MonitorBadges() {
     color: color ? colors.color.trim() : "",
     labelColor: labelColor ? colors.labelColor.trim() : "",
   };
-  const statusLabel = labels.status.trim();
-  const uptimeLabel = labels.uptime.trim();
-  const badges = monitor.badgeUrl
-    ? [
-        {
-          kind: "status" as const,
-          name: "Status",
-          label: statusLabel || "status",
-          url: badgeUrl(monitor.badgeUrl, "status", { label: statusLabel, ...query }),
-          svg: statusBadge(monitor.status, statusLabel || "status", options),
-        },
-        {
-          kind: "uptime" as const,
-          name: `Uptime (${range})`,
-          label: uptimeLabel || `${range} uptime`,
-          url: badgeUrl(monitor.badgeUrl, "uptime", { range, label: uptimeLabel, ...query }),
-          svg: uptimeBadge(monitor.uptime[range], uptimeLabel || `${range} uptime`, options),
-        },
-      ]
+  const overrides: StatusOverrides = {};
+  const statusQuery: Record<string, string> = {};
+
+  for (const status of BADGE_STATUSES) {
+    const message = perStatus[status].message.trim();
+    const statusColor = toBadgeColor(perStatus[status].color);
+
+    if (message) {
+      overrides[`${status}Message`] = message;
+      statusQuery[`${status}Message`] = message;
+    }
+
+    if (statusColor) {
+      overrides[`${status}Color`] = statusColor;
+      statusQuery[`${status}Color`] = perStatus[status].color.trim();
+    }
+  }
+
+  const names: Record<BadgeKind, string> = {
+    status: "Status",
+    uptime: `Uptime (${range})`,
+    response: "Response time",
+    cert: "Certificate",
+  };
+  const previews: Record<BadgeKind, (label: string) => string> = {
+    status: (label) => statusBadge(monitor.status, label, options, overrides),
+    uptime: (label) => uptimeBadge(monitor.uptime[range], label, options),
+    response: (label) => responseBadge(monitor.avgResponseMs24h, label, options),
+    cert: (label) => certBadge(monitor.sslExpiresAt, label, options),
+  };
+  // Heartbeats have no response time, and only https targets have a certificate.
+  const hasCert = monitor.sslExpiresAt !== null || monitor.targetUrl?.startsWith("https:") === true;
+  const kinds = BADGE_KINDS.filter((kind) => (kind === "cert" ? hasCert : kind !== "response" || monitor.type !== "heartbeat"));
+  const badgeBase = monitor.badgeUrl;
+  const badges = badgeBase
+    ? kinds.map((kind) => {
+        const custom = labels[kind].trim();
+        const label = custom || defaultBadgeLabel(kind, range);
+        const params = { ...(kind === "uptime" ? { range } : {}), label: custom, ...query, ...(kind === "status" ? statusQuery : {}) };
+
+        return { kind, name: names[kind], label, url: badgeUrl(badgeBase, kind, params), svg: previews[kind](label) };
+      })
     : [];
 
   return (
@@ -81,8 +124,9 @@ export function MonitorBadges() {
           Badges
         </CardTitle>
         <CardDescription>
-          Live status and uptime images for a README, wiki or website. Anyone with a badge link can see them; they never
-          show the monitor's name or target. The uptime badge follows the range picked above.
+          Live status, uptime, response time and certificate images for a README, wiki or website. Anyone with a badge
+          link can see them; they never show the monitor's name or target. The uptime badge follows the range picked
+          above.
         </CardDescription>
         {canManage ? (
           <CardAction>
@@ -117,7 +161,7 @@ export function MonitorBadges() {
             <div className="grid gap-4 sm:grid-cols-2">
               <ColorField
                 label="Message color"
-                placeholder="By status or uptime"
+                placeholder="Set by the value"
                 value={colors.color}
                 onChange={(value) => {
                   setColors({ ...colors, color: value });
@@ -140,7 +184,7 @@ export function MonitorBadges() {
               <span className="w-28 text-sm font-medium">{badge.name}</span>
               <Input
                 aria-label={`${badge.name} badge label`}
-                placeholder={badge.label}
+                placeholder={defaultBadgeLabel(badge.kind, range)}
                 maxLength={64}
                 value={labels[badge.kind]}
                 className="w-48"
@@ -148,13 +192,47 @@ export function MonitorBadges() {
                   setLabels({ ...labels, [badge.kind]: event.target.value });
                 }}
               />
-              {/* Drawn here from the page's data with the endpoint's own renderer: no request per keystroke. */}
-              <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(badge.svg)}`} alt={`${badge.name} badge preview`} />
+              <BadgePreview svg={badge.svg} alt={`${badge.name} badge preview`} />
             </div>
             <CopyField
               label={`${badge.name} badge ${FORMATS[format].label}`}
               value={FORMATS[format].snippet(badge.url, badge.label)}
             />
+            {badge.kind === "status" ? (
+              <details className="rounded-lg border px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">Text and color per status</summary>
+                <div className="mt-3 space-y-3">
+                  {BADGE_STATUSES.map((status) => (
+                    <div key={status} className="flex flex-wrap items-start gap-3">
+                      <span className="w-16 pt-1.5 text-sm capitalize">{status}</span>
+                      <Input
+                        aria-label={`${status} text`}
+                        placeholder={status}
+                        maxLength={64}
+                        value={perStatus[status].message}
+                        className="w-40"
+                        onChange={(event) => {
+                          setPerStatus({ ...perStatus, [status]: { ...perStatus[status], message: event.target.value } });
+                        }}
+                      />
+                      <ColorField
+                        label={`${status} color`}
+                        hideLabel
+                        className="w-40"
+                        placeholder={color ? colors.color.trim() : STATUS_COLOR_NAMES[status]}
+                        value={perStatus[status].color}
+                        onChange={(value) => {
+                          setPerStatus({ ...perStatus, [status]: { ...perStatus[status], color: value } });
+                        }}
+                      />
+                      <div className="pt-1">
+                        <BadgePreview svg={statusBadge(status, badge.label, options, overrides)} alt={`Status badge when ${status}`} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            ) : null}
           </div>
         ))}
       </CardContent>
@@ -162,8 +240,13 @@ export function MonitorBadges() {
   );
 }
 
+// Drawn here from the page's data with the endpoint's own renderer: no request per keystroke.
+function BadgePreview({ svg, alt }: { svg: string; alt: string }) {
+  return <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt={alt} />;
+}
+
 // Empty values are left out, so the copied URL carries only what differs from the defaults.
-function badgeUrl(base: string, kind: Kind, params: Record<string, string>) {
+function badgeUrl(base: string, kind: BadgeKind, params: Record<string, string>) {
   const url = new URL(`${base}/${kind}`);
 
   for (const [key, value] of Object.entries(params)) {
@@ -207,11 +290,15 @@ function ChoiceGroup<T extends string>({
 
 function ColorField({
   label,
+  hideLabel = false,
+  className,
   placeholder,
   value,
   onChange,
 }: {
   label: string;
+  hideLabel?: boolean;
+  className?: string;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
@@ -219,8 +306,8 @@ function ColorField({
   const isInvalid = value.trim() !== "" && toBadgeColor(value) === null;
 
   return (
-    <Field invalid={isInvalid}>
-      <FieldLabel>{label}</FieldLabel>
+    <Field invalid={isInvalid} className={className}>
+      <FieldLabel className={hideLabel ? "sr-only" : undefined}>{label}</FieldLabel>
       <Input
         placeholder={placeholder}
         value={value}

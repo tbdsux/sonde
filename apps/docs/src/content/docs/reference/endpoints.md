@@ -26,28 +26,32 @@ A ping to a paused monitor still returns `200`.
 ```
 GET /api/badge/<monitor-id>/status
 GET /api/badge/<monitor-id>/uptime?range=30d
+GET /api/badge/<monitor-id>/response
+GET /api/badge/<monitor-id>/cert
 ```
 
-An SVG image of a monitor's status or uptime, for monitors with [badges](/guides/monitors/#badges) turned on. No
-sign-in needed. Optional query parameters:
+An SVG image of a monitor's status, uptime, 24-hour average response time or days until its certificate expires, for
+monitors with [badges](/guides/monitors/#badges) turned on. No sign-in needed. Optional query parameters:
 
 | Parameter | Values | Default |
 | :-- | :-- | :-- |
 | `range` | `24h`, `7d`, `30d` or `90d`; uptime only | `30d` |
-| `label` | The left-hand text, up to 64 characters | `status` or `<range> uptime` |
+| `label` | The left-hand text, up to 64 characters | `status`, `<range> uptime`, `response time` or `certificate` |
 | `style` | `flat`, `flat-square` or `for-the-badge` | `flat` |
-| `color` | The right-hand color: 3 or 6 hex digits, or a [color name](/guides/monitors/#badges) | By status or uptime |
+| `color` | The right-hand color: 3 or 6 hex digits, or a [color name](/guides/monitors/#badges) | Set by the value |
 | `labelColor` | The left-hand color, in the same form | `555` |
+| `upMessage`, `downMessage`, `pausedMessage`, `pendingMessage` | Status only: the text for that status, up to 64 characters | The status |
+| `upColor`, `downColor`, `pausedColor`, `pendingColor` | Status only: the color for that status; beats `color` | `color` |
 
 Errors are badges too, so an embed shows what went wrong rather than a broken image:
 
 | Status | Badge says | When |
 | :-- | :-- | :-- |
-| `200` | The status or uptime | |
+| `200` | The status, uptime, response time or days left | |
 | `400` | `invalid` | Not a monitor id, an unknown badge type, or a bad parameter. |
 | `404` | `not found` | No such monitor, or its badges are off. |
 | `429` | `too many requests` | More than 120 badge requests a minute from one address (`X-Real-IP`). |
-| `503` | `unavailable` | Uptime only: ClickHouse didn't answer. |
+| `503` | `unavailable` | Uptime and response time only: ClickHouse didn't answer. |
 
 Responses carry `Cache-Control: public, max-age=60`, so browsers and image proxies such as GitHub's show a change
 within a minute or two.

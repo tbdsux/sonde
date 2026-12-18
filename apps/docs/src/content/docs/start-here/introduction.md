@@ -15,7 +15,8 @@ down, alerts you, and can publish a public status page for your users.
 - **Alerts**: Webhook, Discord, Telegram and SMTP email channels, linked per monitor.
 - **SSL expiry warnings**: alerts a set number of days before an HTTPS certificate expires.
 - **Status pages**: public pages at `/status/<slug>` built from the monitors you choose.
-- **Badges**: status and uptime images of a monitor to embed in a README or website, opt-in per monitor.
+- **Badges**: status, uptime, response time and certificate images of a monitor to embed in a README or website,
+  opt-in per monitor.
 - **Analytics**: uptime, response times and check logs for the last 24 hours, 7, 30 or 90 days.
 
 ## Building blocks

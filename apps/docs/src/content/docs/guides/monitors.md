@@ -103,11 +103,14 @@ monitor. A monitor whose resources had different channels gets all of them.
 
 ## Badges
 
-A badge is a small image with a monitor's or resource's live status or uptime, for a README, a wiki or your own site:
+A badge is a small image with a monitor's or resource's live status, uptime, response time or certificate expiry,
+for a README, a wiki or your own site:
 
 ```md
 ![status](https://sonde.example.com/api/badge/<monitor-id>/status)
 ![30d uptime](https://sonde.example.com/api/badge/<monitor-id>/uptime?range=30d)
+![response time](https://sonde.example.com/api/badge/<monitor-id>/response)
+![certificate](https://sonde.example.com/api/badge/<monitor-id>/cert)
 ```
 
 Badges are off until an admin turns them on under **Badges** on the monitor's or resource's page. The card then
@@ -117,12 +120,20 @@ labels with a live preview. Turning badges off again makes every embedded copy s
 - **Status** shows up, down, paused or pending. A monitor shows its [monitor status](#monitor-status).
 - **Uptime** shows the uptime over `range`: `24h`, `7d`, `30d` (the default) or `90d`. Without checks in the range it
   shows "no data".
+- **Response time** shows the average of the last 24 hours' successful checks: green up to 500 ms, yellow up to
+  1 s, orange above. A monitor averages its resources. Heartbeats have none.
+- **Certificate** shows the whole days until the `https://` target's certificate expires, from the last check that
+  read it: green above 14 days, yellow above 7, then orange, and red "expired" once it has run out. A monitor shows
+  the resource whose certificate expires first. Plain HTTP and TCP show "no data".
 - Add `label=` to change the left-hand text, e.g. `?label=API` or `?range=7d&label=API%20uptime`. Up to 64 characters.
 - Add `style=` to change the shape: `flat` (the default), `flat-square` or `for-the-badge` (taller, in capitals).
 - Add `color=` to replace the right-hand color, which otherwise follows the status or uptime, and `labelColor=` to
   replace the dark grey on the left. Use 3 or 6 hex digits (`4c1`, `ff8800`; a `#` must be written `%23`) or a
   shields.io name: `brightgreen`, `green`, `yellowgreen`, `yellow`, `orange`, `red`, `blue`, `grey`, `lightgrey`.
   Text turns dark on light colors. Error badges such as "not found" stay grey.
+- On the status badge, add `upMessage=`, `downMessage=`, `pausedMessage=` or `pendingMessage=` to replace the text
+  of that status, and `upColor=`, `downColor=`, `pausedColor=` or `pendingColor=` to replace its color, e.g.
+  `?upMessage=operational&downMessage=outage&downColor=orange`. A status's own color beats `color=`.
 
 Anyone with the link can see a badge, but it never shows the internal name, target or check errors. See
 [HTTP endpoints](/reference/endpoints/#badges) for caching and limits.
