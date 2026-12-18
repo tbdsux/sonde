@@ -89,7 +89,7 @@ export function CheckDashboard({ range, monitorId, showResponse }: CheckDashboar
           <>
             <ResponseTimeChart stats={stats.data} range={range} />
             <RankedBars
-              title="Slowest monitors"
+              title="Slowest resources"
               icon={HourglassIcon}
               description="Average response, successful HTTP and TCP checks"
               empty="No successful checks in this range yet."

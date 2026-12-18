@@ -11,7 +11,7 @@ sidebar:
 GET | POST | HEAD /api/heartbeat/<token>
 ```
 
-Marks a [heartbeat monitor](/guides/monitors/#heartbeat-monitors) as alive. No body or headers needed.
+Marks a [heartbeat resource](/guides/monitors/#heartbeat-resources) as alive. No body or headers needed.
 
 | Status | Body | When |
 | :-- | :-- | :-- |

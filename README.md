@@ -4,7 +4,7 @@
 
 # Sonde
 
-Self-hosted uptime monitoring: HTTP/TCP/heartbeat monitors and groups of them, public status pages and
+Self-hosted uptime monitoring: monitors that check HTTP/TCP/heartbeat resources, public status pages and
 embeddable badges built from those, SSL expiry warnings, incidents, and alerts (Webhook, Discord, Telegram, SMTP), with analytics in ClickHouse. Code rules are in
 [CODING_GUIDELINES.md](CODING_GUIDELINES.md).
 

@@ -4,7 +4,8 @@ import type { JobData, PgBoss } from "@sonde/queue";
 import { sendJob } from "@sonde/queue";
 import { decryptSecret } from "@sonde/shared/crypto";
 import { logger } from "@sonde/shared/logger";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { sendAlert } from "../alerter";
 import { retryDelaySeconds } from "../alerter/delivery";
 import type { AlertMessage } from "../alerter/message";
@@ -12,6 +13,9 @@ import { incidentMessage, sslExpiryMessage, testMessage } from "../alerter/messa
 import { env } from "../env";
 
 type AlertJob = JobData<"alert-dispatch">;
+
+// A resource's monitor, whose name goes in the alert title.
+const parents = alias(monitors, "parent");
 
 async function monitorIdOf(data: AlertJob) {
   if (data.kind === "test") {
@@ -29,12 +33,14 @@ async function monitorIdOf(data: AlertJob) {
 
 async function fanOut(boss: PgBoss, data: AlertJob) {
   const monitorId = await monitorIdOf(data);
+  // A resource alerts its monitor's channels; the coalesce keeps a parentless row (none since 0006) alerting its own.
   const channels = monitorId
     ? await db
         .select({ id: notificationChannels.id })
-        .from(monitorNotificationChannels)
+        .from(monitors)
+        .innerJoin(monitorNotificationChannels, eq(monitorNotificationChannels.monitorId, sql`coalesce(${monitors.parentId}, ${monitors.id})`))
         .innerJoin(notificationChannels, eq(notificationChannels.id, monitorNotificationChannels.channelId))
-        .where(and(eq(monitorNotificationChannels.monitorId, monitorId), eq(notificationChannels.isEnabled, true)))
+        .where(and(eq(monitors.id, monitorId), eq(notificationChannels.isEnabled, true)))
     : [];
 
   if (channels.length === 0) {
@@ -55,18 +61,23 @@ async function loadMessage(data: AlertJob, channelName: string): Promise<AlertMe
   }
 
   if (data.kind === "ssl_expiry") {
-    const [monitor] = await db.select().from(monitors).where(eq(monitors.id, data.monitorId));
+    const [row] = await db
+      .select({ monitor: monitors, parentName: parents.name })
+      .from(monitors)
+      .leftJoin(parents, eq(parents.id, monitors.parentId))
+      .where(eq(monitors.id, data.monitorId));
 
-    return monitor ? sslExpiryMessage(monitor, data.daysLeft) : null;
+    return row ? sslExpiryMessage(row.monitor, row.parentName, data.daysLeft) : null;
   }
 
   const [row] = await db
-    .select({ incident: incidents, monitor: monitors })
+    .select({ incident: incidents, monitor: monitors, parentName: parents.name })
     .from(incidents)
     .innerJoin(monitors, eq(monitors.id, incidents.monitorId))
+    .leftJoin(parents, eq(parents.id, monitors.parentId))
     .where(eq(incidents.id, data.incidentId));
 
-  return row ? incidentMessage(data.kind, row.incident, row.monitor) : null;
+  return row ? incidentMessage(data.kind, row.incident, row.monitor, row.parentName) : null;
 }
 
 // false when there is nothing to send any more: the channel, monitor or incident was deleted, or the channel disabled.

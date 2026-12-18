@@ -1,4 +1,5 @@
-// Groups are never probed: their status, uptime and health bars come from their members. Pure, so client-safe.
+// Monitors (group rows) are never probed: their status, uptime and health bars come from their resources. Pure, so
+// client-safe.
 import type { MonitorUptime, UptimeBar } from "@sonde/clickhouse";
 import type { AnalyticsRange } from "@sonde/shared";
 
@@ -43,7 +44,7 @@ export function sumBars(strips: UptimeBar[][]): UptimeBar[] {
 }
 
 export function memberCountLabel(count: number) {
-  return `${String(count)} monitor${count === 1 ? "" : "s"}`;
+  return `${String(count)} resource${count === 1 ? "" : "s"}`;
 }
 
 export function membersByGroup<T extends { parentId: string | null }>(monitors: T[]) {
@@ -58,7 +59,7 @@ export function membersByGroup<T extends { parentId: string | null }>(monitors: 
   return groups;
 }
 
-// List order: each top-level monitor, then its group's members right after it.
+// List order: each monitor, then its resources right after it.
 export function nestMonitors<T extends { id: string; parentId: string | null }>(monitors: T[]) {
   const members = membersByGroup(monitors);
 

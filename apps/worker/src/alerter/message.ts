@@ -20,14 +20,24 @@ function monitorSummary(monitor: Monitor) {
   return { id: monitor.id, name: monitor.name, target: monitor.targetUrl ?? "heartbeat" };
 }
 
-export function incidentMessage(event: "incident_opened" | "incident_resolved", incident: Incident, monitor: Monitor): AlertMessage {
+// "Shop › API": a resource's name alone is ambiguous across monitors. `monitorName` is its parent's, if any.
+function labelOf(monitor: Monitor, monitorName: string | null) {
+  return monitorName === null ? monitor.name : `${monitorName} › ${monitor.name}`;
+}
+
+export function incidentMessage(
+  event: "incident_opened" | "incident_resolved",
+  incident: Incident,
+  monitor: Monitor,
+  monitorName: string | null,
+): AlertMessage {
   const summary = monitorSummary(monitor);
   const cause = incident.causeSummary ?? "unknown";
 
   if (event === "incident_opened") {
     return {
       event,
-      title: `${monitor.name} is down`,
+      title: `${labelOf(monitor, monitorName)} is down`,
       text: `Cause: ${cause}\nTarget: ${summary.target}\nSince: ${incident.startedAt.toISOString()}`,
       monitor: summary,
       incidentId: incident.id,
@@ -37,7 +47,7 @@ export function incidentMessage(event: "incident_opened" | "incident_resolved", 
 
   return {
     event,
-    title: `${monitor.name} is back up`,
+    title: `${labelOf(monitor, monitorName)} is back up`,
     text: `Down for ${formatDuration(incident.durationSeconds ?? 0)}\nTarget: ${summary.target}\nCause was: ${cause}`,
     monitor: summary,
     incidentId: incident.id,
@@ -45,12 +55,12 @@ export function incidentMessage(event: "incident_opened" | "incident_resolved", 
   };
 }
 
-export function sslExpiryMessage(monitor: Monitor, daysLeft: number): AlertMessage {
+export function sslExpiryMessage(monitor: Monitor, monitorName: string | null, daysLeft: number): AlertMessage {
   const summary = monitorSummary(monitor);
 
   return {
     event: "ssl_expiry",
-    title: `Certificate for ${monitor.name} expires in ${String(daysLeft)} days`,
+    title: `Certificate for ${labelOf(monitor, monitorName)} expires in ${String(daysLeft)} days`,
     text: `Target: ${summary.target}\nRenew the TLS certificate before it expires.`,
     monitor: summary,
     incidentId: null,

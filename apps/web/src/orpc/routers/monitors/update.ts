@@ -21,7 +21,7 @@ export const update = adminProcedure
         .returning({ id: monitors.id });
 
       if (row) {
-        await setMonitorChannels(tx, row.id, input.values.type === "group" ? [] : input.values.channelIds);
+        await setMonitorChannels(tx, row.id, input.values.type === "group" ? input.values.channelIds : []);
       }
 
       return row?.id;

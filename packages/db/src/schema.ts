@@ -29,7 +29,8 @@ const updatedAt = () =>
     .$onUpdate(() => new Date());
 
 export const userRole = pgEnum("user_role", ["superadmin", "admin", "viewer"]);
-// A group is never probed: it holds other monitors (one level deep) and its health comes from theirs.
+// "group" is what the app calls a monitor: never probed, its health comes from the resources (http, tcp, heartbeat) under
+// it, one level deep. Every resource belongs to one.
 export const monitorType = pgEnum("monitor_type", ["http", "tcp", "heartbeat", "group"]);
 export const monitorStatus = pgEnum("monitor_status", ["pending", "up", "down", "paused"]);
 export const incidentStatus = pgEnum("incident_status", ["open", "acknowledged", "resolved"]);
@@ -170,8 +171,8 @@ export const monitors = pgTable(
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     // Public status and uptime badges at /api/badge/<id>/*. Off, those answer 404 like an unknown monitor.
     badgeEnabled: boolean("badge_enabled").notNull().default(false),
-    // The group this monitor belongs to. Deleting the group leaves its monitors ungrouped.
-    parentId: uuid("parent_id").references((): AnyPgColumn => monitors.id, { onDelete: "set null" }),
+    // The monitor (group) a resource belongs to; null for monitors. Deleting a monitor deletes its resources.
+    parentId: uuid("parent_id").references((): AnyPgColumn => monitors.id, { onDelete: "cascade" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

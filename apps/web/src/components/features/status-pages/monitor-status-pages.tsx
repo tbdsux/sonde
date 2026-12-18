@@ -30,7 +30,7 @@ export function MonitorStatusPages() {
           Status pages
         </CardTitle>
         <CardDescription>
-          Public pages that show this {monitor.type === "group" ? "group" : "monitor"}. Rename, reorder or remove it in a
+          Public pages that show this {monitor.type === "group" ? "monitor" : "resource"}. Rename, reorder or remove it in a
           page's editor.
         </CardDescription>
         {canManage ? (

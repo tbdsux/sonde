@@ -2,18 +2,15 @@ import type { MonitorInput } from "@sonde/shared";
 import { HTTP_METHODS, monitorInputSchema } from "@sonde/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useAppForm } from "~/components/form/use-app-form";
-import { Field, FieldError, FieldGroup, FieldLabel } from "~/components/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { FieldError, FieldGroup } from "~/components/ui/field";
 import { orpc } from "~/orpc/client";
 
+// A monitor is a "group" row and has only a name and tags; these are the resources checked under it.
 const TYPE_OPTIONS = [
   { value: "http", label: "HTTP(S)" },
   { value: "tcp", label: "TCP port" },
   { value: "heartbeat", label: "Heartbeat (push)" },
-  { value: "group", label: "Group of monitors" },
 ];
-// Select items can't have an empty value, so "no group" needs a stand-in for null.
-const NO_GROUP = "none";
 const METHOD_OPTIONS = HTTP_METHODS.map((method) => ({ value: method, label: method }));
 
 export const EMPTY_MONITOR: MonitorInput = {
@@ -42,9 +39,9 @@ type MonitorFormProps = {
 };
 
 export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorFormProps) {
-  const channels = useQuery(orpc.alerts.listChannels.queryOptions({ enabled: isEdit }));
-  const monitors = useQuery(orpc.monitors.list.queryOptions({ enabled: isEdit }));
-  const groups = (monitors.data ?? []).filter((monitor) => monitor.type === "group");
+  const isMonitor = defaultValues.type === "group";
+  // Alert channels live on the monitor: its resources alert them.
+  const channels = useQuery(orpc.alerts.listChannels.queryOptions({ enabled: isMonitor }));
   const channelOptions = (channels.data ?? []).map((channel) => ({
     value: channel.id,
     label: `${channel.name} (${channel.type}${channel.isEnabled ? "" : ", disabled"})`,
@@ -68,55 +65,12 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
     >
       <FieldGroup>
         <form.AppField name="name">{(field) => <field.TextField label="Name" />}</form.AppField>
-        <form.AppField
-          name="type"
-          listeners={{
-            // A group hides the interval field: an invalid value left in it would block saving with no visible error.
-            onChange: ({ value }) => {
-              if (value === "group") {
-                form.resetField("intervalSeconds");
-              }
-            },
-          }}
-        >
-          {(field) => <field.SelectField label="Type" options={TYPE_OPTIONS} disabled={isEdit} />}
-        </form.AppField>
+        {isMonitor ? null : (
+          <form.AppField name="type">{(field) => <field.SelectField label="Type" options={TYPE_OPTIONS} disabled={isEdit} />}</form.AppField>
+        )}
         <form.Subscribe selector={(state) => state.values.type}>
           {(type) => (
             <>
-              {type === "group" ? (
-                <p className="text-sm text-muted-foreground">
-                  A group isn't checked itself. Add monitors to it from their own form; the group is down when any of them is.
-                </p>
-              ) : null}
-              {type !== "group" && isEdit && groups.length > 0 ? (
-                <form.Field name="parentId">
-                  {(field) => (
-                    <Field>
-                      <FieldLabel htmlFor={field.name}>Group</FieldLabel>
-                      <Select
-                        value={field.state.value ?? NO_GROUP}
-                        items={[{ value: NO_GROUP, label: "No group" }, ...groups.map((group) => ({ value: group.id, label: group.name }))]}
-                        onValueChange={(value) => {
-                          field.handleChange(value === NO_GROUP ? null : value);
-                        }}
-                      >
-                        <SelectTrigger id={field.name} className="w-full" onBlur={field.handleBlur}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NO_GROUP}>No group</SelectItem>
-                          {groups.map((group) => (
-                            <SelectItem key={group.id} value={group.id}>
-                              {group.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  )}
-                </form.Field>
-              ) : null}
               {type === "http" ? (
                 <>
                   <form.AppField name="targetUrl">
@@ -187,18 +141,9 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
                             max={10}
                             description={
                               type === "heartbeat"
-                                ? "Extra minutes a ping may be late before the monitor goes down."
-                                : "A failed check is re-run this many times, 5–10 seconds apart, before the monitor goes down."
+                                ? "Extra minutes a ping may be late before the resource goes down."
+                                : "A failed check is re-run this many times, 5–10 seconds apart, before the resource goes down."
                             }
-                          />
-                        )}
-                      </form.AppField>
-                      <form.AppField name="channelIds">
-                        {(field) => (
-                          <field.CheckboxGroupField
-                            label="Alert channels"
-                            options={channelOptions}
-                            empty={channels.isPending ? "Loading channels…" : "No notification channels yet. Add one under Alerts."}
                           />
                         )}
                       </form.AppField>
@@ -209,6 +154,17 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
             </>
           )}
         </form.Subscribe>
+        {isMonitor ? (
+          <form.AppField name="channelIds">
+            {(field) => (
+              <field.CheckboxGroupField
+                label="Alert channels"
+                options={channelOptions}
+                empty={channels.isPending ? "Loading channels…" : "No notification channels yet. Add one under Alerts."}
+              />
+            )}
+          </form.AppField>
+        ) : null}
         {isEdit ? <form.AppField name="tags">{(field) => <field.TagsField label="Tags" />}</form.AppField> : null}
         {error ? <FieldError>{error.message}</FieldError> : null}
         <form.AppForm>

@@ -23,20 +23,21 @@ to check that it arrives. See [Alerts](/guides/alerts/) for each channel's field
 
 ## 3. Add a monitor
 
-Go to **Monitors → New monitor**. Pick a type, give it a name, a target and an interval:
+Go to **Monitors → New monitor**, name the service or site you want to watch and tick its **alert channels**. On its
+page, **Add resource** for each thing to check. Pick a type, give it a name, a target and an interval:
 
 - **HTTP**: a URL, e.g. `https://example.com/health`.
 - **TCP**: a host and port, e.g. `db.example.com:5432`.
 - **Heartbeat**: no target. Sonde gives you a URL for your cron job to ping.
-- **Group**: no target. Other monitors join it.
 
-After saving, open the monitor and edit it to set the rest: expected status codes, keyword, headers, timeout, retries,
-SSL expiry alerts, tags, its group and its **alert channels**. A monitor only alerts the channels linked to it.
+The monitor is down when any of its resources is down, and every resource alerts the monitor's channels. After
+saving, open a resource and edit it to set the rest: expected status codes, keyword, headers, timeout, retries, SSL
+expiry alerts and tags.
 
 See [Monitors](/guides/monitors/) for every setting.
 
 ## 4. Publish a status page (optional)
 
 On a monitor's page, under **Status pages**, create a new page. Give it a title and an address (`slug`), add monitors
-or groups under public names, and turn on **Published**. The page is live at `/status/<slug>`. See
+or resources under public names, and turn on **Published**. The page is live at `/status/<slug>`. See
 [Status pages](/guides/status-pages/).

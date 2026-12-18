@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { adminProcedure } from "../../procedures";
 
-// Incidents cascade; ClickHouse rows age out with the table TTL.
+// A monitor's resources and every incident cascade; ClickHouse rows age out with the table TTL.
 export const remove = adminProcedure.input(z.object({ id: z.uuid() })).handler(async ({ input }) => {
   const [row] = await db.delete(monitors).where(eq(monitors.id, input.id)).returning({ id: monitors.id });
 

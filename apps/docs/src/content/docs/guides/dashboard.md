@@ -19,11 +19,11 @@ response time and failure charts. Pick the time range at the top of either page.
 
 ## Dashboard
 
-- **Monitors**, **Up**, **Down** and **Average uptime** for the range. Groups aren't counted: their members are.
-- **Health**: an uptime bar strip per monitor. A bar shows the share of failed checks in its time slot.
+- **Resources**, **Up**, **Down** and **Average uptime** for the range, counted over resources.
+- **Health**: an uptime bar strip per monitor and per resource. A bar shows the share of failed checks in its time slot.
 - **Checks**: passed and failed checks over time.
 - **Response time (ms)**: average and p95 over time.
-- **Slowest monitors** by average response time, and **Failures by cause**, grouped by
+- **Slowest resources** by average response time, and **Failures by cause**, grouped by
   [error code](/reference/check-errors/).
 
 ## A monitor's page
@@ -35,7 +35,8 @@ response time and failure charts. Pick the time range at the top of either page.
 - **Check log**: every check with its time, status, status code, response time and error, 25 to 100 per page.
 - **Incidents** of this monitor, and the **status pages** it appears on.
 
-A group's page combines its members: their checks, their response times and their incidents.
+A monitor's page combines its resources: their checks, their response times and their incidents, with a list of the
+resources and **Add resource**. The latency charts and check log are on each resource's own page.
 
 ## Heartbeats in the charts
 

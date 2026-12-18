@@ -23,7 +23,7 @@ function NewMonitorPage() {
   const create = useMutation(
     orpc.monitors.create.mutationOptions({
       onSuccess: async ({ id }) => {
-        // The dashboard, groups and status page editors list monitors too.
+        // The dashboard and status page editors list monitors too.
         await queryClient.invalidateQueries();
         await navigate({ to: "/monitors/$monitorId", params: { monitorId: id } });
       },
@@ -38,10 +38,12 @@ function NewMonitorPage() {
             <HugeiconsIcon icon={PulseRectangle01Icon} />
             New monitor
           </CardTitle>
-          <CardDescription>Start with what to check. Alerts, retries and request options are in Edit on the monitor's page.</CardDescription>
+          <CardDescription>
+            Name the service or site and pick where its alerts go. Add the URLs, ports and heartbeats to check on its page next.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <MonitorForm defaultValues={EMPTY_MONITOR} isEdit={false} error={create.error} onSubmit={create.mutateAsync} />
+          <MonitorForm defaultValues={{ ...EMPTY_MONITOR, type: "group" }} isEdit={false} error={create.error} onSubmit={create.mutateAsync} />
         </CardContent>
       </Card>
     </main>
