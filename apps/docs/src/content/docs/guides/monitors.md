@@ -20,8 +20,9 @@ The type can't be changed after the resource is created.
 ## Creating and editing
 
 **Monitors → New monitor** asks for a name and the monitor's alert channels. On the monitor's page, **Add resource** asks for the resource's name,
-type, target, interval and, for HTTP, method. Everything else is on the resource's edit sheet once it exists. Only
-admins can create, edit, pause or delete monitors and resources; viewers can look.
+type, target, interval and, for HTTP, method, plus headers and body for `POST`, `PUT` and `PATCH`. Everything else is
+on the resource's edit sheet once it exists. Only admins can create, edit, pause or delete monitors and resources;
+viewers can look.
 
 | Setting | Types | Default | Notes |
 | :-- | :-- | :-- | :-- |

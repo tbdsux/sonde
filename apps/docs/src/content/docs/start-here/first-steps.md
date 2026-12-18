@@ -26,7 +26,7 @@ to check that it arrives. See [Alerts](/guides/alerts/) for each channel's field
 Go to **Monitors → New monitor**, name the service or site you want to watch and tick its **alert channels**. On its
 page, **Add resource** for each thing to check. Pick a type, give it a name, a target and an interval:
 
-- **HTTP**: a URL, e.g. `https://example.com/health`, and a method.
+- **HTTP**: a URL, e.g. `https://example.com/health`, and a method. `POST`, `PUT` and `PATCH` also take headers and a body.
 - **TCP**: a host and port, e.g. `db.example.com:5432`.
 - **Heartbeat**: no target. Sonde gives you a URL for your cron job to ping.
 
