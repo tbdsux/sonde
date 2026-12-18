@@ -32,7 +32,7 @@ viewers can look.
 | Retries before alerting | HTTP, TCP, Heartbeat | 2 | 0 to 10. See [Retries](#retries). |
 | Method | HTTP | `GET` | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`. |
 | Expected status codes | HTTP | `200-299` | Codes and ranges, comma-separated, e.g. `200-299,301`. |
-| Keyword | HTTP | empty | Text the response body must contain. Case-sensitive; only the first 1 MB is read. |
+| Keyword | HTTP | empty | Text the response body must contain. Case-sensitive; only the first 1 MB is read. Not with `HEAD`, whose responses have no body. |
 | Headers | HTTP | empty | One `Name: value` per line. Stored encrypted. |
 | Body | HTTP | empty | Sent as-is with the request. |
 | SSL expiry alerts | HTTP | `14, 7` | Days before expiry, up to 5 values. Empty turns it off. See [SSL expiry](#ssl-certificate-expiry). |
