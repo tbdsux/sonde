@@ -9,11 +9,11 @@ import { orpc } from "~/orpc/client";
 
 // Edits a status page from a monitor's page. `add` starts the editor with that monitor appended, so the page shows it
 // before anything is saved.
-export const Route = createFileRoute("/_authenticated/monitors/$monitorId/status-pages/$statusPageId")({
+export const Route = createFileRoute("/_authenticated/monitors/$monitorId_/status-pages/$statusPageId")({
   // Editors are for admins; the server refuses viewers' writes anyway.
   beforeLoad: ({ context, params }) => {
     if (!canManage(context.user.role)) {
-      throw redirect({ to: "/monitors/$monitorId", params: { monitorId: params.monitorId } });
+      throw redirect({ to: "/monitors/$monitorId/sharing", params: { monitorId: params.monitorId } });
     }
   },
   validateSearch: z.object({ add: z.boolean().optional() }),
@@ -31,7 +31,7 @@ function EditStatusPagePage() {
     orpc.statusPages.update.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: orpc.statusPages.key() });
-        await navigate({ to: "/monitors/$monitorId", params: { monitorId } });
+        await navigate({ to: "/monitors/$monitorId/sharing", params: { monitorId } });
       },
     }),
   );

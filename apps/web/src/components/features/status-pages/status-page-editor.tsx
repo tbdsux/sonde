@@ -230,7 +230,7 @@ export function StatusPageEditor({ defaultValues, savedValues = defaultValues, i
         }}
         className="sticky top-16 z-30 flex flex-wrap items-center gap-x-5 gap-y-2 border-b bg-background/90 px-4 py-2 backdrop-blur-lg sm:px-8"
       >
-        <Link to="/monitors/$monitorId" params={{ monitorId }} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        <Link to="/monitors/$monitorId/sharing" params={{ monitorId }} className={buttonVariants({ variant: "ghost", size: "sm" })}>
           <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" />
           Discard
         </Link>

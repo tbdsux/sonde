@@ -10,8 +10,8 @@ which monitors and resources it shows and the name each one appears under.
 
 ## Create a page
 
-Status pages are managed from a monitor's page. Under **Status pages** you can create a new page (with this monitor
-already on it), add the monitor to an existing page, or open a page in the editor.
+Status pages are managed from the **Sharing** tab of a monitor's page. Under **Status pages** you can create a new
+page (with this monitor already on it), add the monitor to an existing page, or open a page in the editor.
 
 | Field | |
 | :-- | :-- |

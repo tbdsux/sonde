@@ -38,6 +38,6 @@ See [Monitors](/guides/monitors/) for every setting.
 
 ## 4. Publish a status page (optional)
 
-On a monitor's page, under **Status pages**, create a new page. Give it a title and an address (`slug`), add monitors
+On a monitor's page, under **Sharing → Status pages**, create a new page. Give it a title and an address (`slug`), add monitors
 or resources under public names, and turn on **Published**. The page is live at `/status/<slug>`. See
 [Status pages](/guides/status-pages/).

@@ -6,11 +6,11 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { orpc } from "~/orpc/client";
 
 // A new status page, started from a monitor's page with that monitor on it.
-export const Route = createFileRoute("/_authenticated/monitors/$monitorId/status-pages/new")({
+export const Route = createFileRoute("/_authenticated/monitors/$monitorId_/status-pages/new")({
   // Editors are for admins; the server refuses viewers' writes anyway.
   beforeLoad: ({ context, params }) => {
     if (!canManage(context.user.role)) {
-      throw redirect({ to: "/monitors/$monitorId", params });
+      throw redirect({ to: "/monitors/$monitorId/sharing", params });
     }
   },
   component: NewStatusPagePage,
@@ -25,7 +25,7 @@ function NewStatusPagePage() {
     orpc.statusPages.create.mutationOptions({
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: orpc.statusPages.key() });
-        await navigate({ to: "/monitors/$monitorId", params: { monitorId } });
+        await navigate({ to: "/monitors/$monitorId/sharing", params: { monitorId } });
       },
     }),
   );

@@ -113,9 +113,9 @@ for a README, a wiki or your own site:
 ![certificate](https://sonde.example.com/api/badge/<monitor-id>/cert)
 ```
 
-Badges are off until an admin turns them on under **Badges** on the monitor's or resource's page. The card then
-shows each badge with a snippet to copy as Markdown, HTML or a plain URL, and lets you pick the style, colors and
-labels with a live preview. Turning badges off again makes every embedded copy show "not found".
+Badges are off until an admin turns them on under **Sharing → Badges** on the monitor's or resource's page. The
+card then shows each badge with a snippet to copy as Markdown, HTML or a plain URL, and lets you pick the style,
+colors and labels with a live preview. Turning badges off again makes every embedded copy show "not found".
 
 - **Status** shows up, down, paused or pending. A monitor shows its [monitor status](#monitor-status).
 - **Uptime** shows the uptime over `range`: `24h`, `7d`, `30d` (the default) or `90d`. Without checks in the range it

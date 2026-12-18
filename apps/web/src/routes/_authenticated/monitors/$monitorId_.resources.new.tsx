@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/com
 import { orpc } from "~/orpc/client";
 
 // A URL, port or heartbeat to check, added under the monitor whose page links here.
-export const Route = createFileRoute("/_authenticated/monitors/$monitorId/resources/new")({
+export const Route = createFileRoute("/_authenticated/monitors/$monitorId_/resources/new")({
   // Editors are for admins; the server refuses viewers' writes anyway.
   beforeLoad: ({ context, params }) => {
     if (!canManage(context.user.role)) {

@@ -28,15 +28,18 @@ response time and failure charts. Pick the time range at the top of either page.
 
 ## A monitor's page
 
-- Status, target (or ping URL for heartbeats), uptime and its uptime bar strip.
-- **Checks** over time.
-- **Response time (ms)**: p50, p95 and p99. **Timing breakdown (ms)**: DNS, connect, TLS and time to first byte, for
-  HTTP and TCP monitors.
-- **Check log**: every check with its time, status, status code, response time and error, 25 to 100 per page.
-- **Incidents** of this monitor, and the **status pages** it appears on.
+The header shows the status, the target (or ping URL for heartbeats) and the time range, which applies to every tab.
+Each tab has its own address, e.g. `/monitors/<id>/logs`, so you can link straight to it.
 
-A monitor's page combines its resources: their checks, their response times and their incidents, with a list of the
-resources and **Add resource**. The latency charts and check log are on each resource's own page.
+- **Overview**: uptime over each range, the uptime bar strip, **Checks** over time, **Response time (ms)** as p50, p95
+  and p99, and **Timing breakdown (ms)**: DNS, connect, TLS and time to first byte, for HTTP and TCP monitors.
+- **Logs**: every check with its time, status, status code, response time and error, 25 to 100 per page.
+- **Incidents** of this monitor.
+- **Sharing**: the [status pages](/guides/status-pages/) it appears on and its [badges](/guides/monitors/#badges).
+
+A monitor's page combines its resources: their checks, their response times and their incidents, with the list of
+resources and **Add resource** on **Overview**. It has no **Logs** tab, and its **Overview** charts the resources'
+combined response time; the detailed latency charts and logs are on each resource's own page.
 
 ## Heartbeats in the charts
 
