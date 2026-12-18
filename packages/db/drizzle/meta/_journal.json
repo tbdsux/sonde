@@ -43,6 +43,13 @@
       "when": 1797433610418,
       "tag": "0005_monitor_badges",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797593297054,
+      "tag": "0006_monitor_resources",
+      "breakpoints": true
     }
   ]
 }

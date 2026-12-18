@@ -30,7 +30,7 @@ const base = {
   tags: [],
   retryCount: 2,
   channelIds: [],
-  parentId: null,
+  parentId: "0193a3f0-0000-7000-8000-000000000001",
 };
 
 void test("monitor SSL thresholds accept up to 5 positive day counts", () => {
@@ -65,13 +65,12 @@ void test("tcp targets are exactly host:port", () => {
   }
 });
 
-void test("monitors can join a group; groups need no target", () => {
+void test("resources belong to a monitor; monitors need no target", () => {
   const ok = (input: object) => monitorInputSchema.safeParse({ ...base, sslAlertThresholdDays: "", ...input }).success;
-  const groupId = "0193a3f0-0000-7000-8000-000000000001";
 
-  assert.ok(ok({ parentId: groupId }));
-  assert.ok(ok({ type: "group", targetUrl: "" }));
+  assert.ok(!ok({ parentId: null }));
   assert.ok(!ok({ parentId: "not-a-uuid" }));
+  assert.ok(ok({ type: "group", targetUrl: "", parentId: null }));
 });
 
 void test("channel input validates only the chosen type's fields, and the stored config keeps only those", () => {

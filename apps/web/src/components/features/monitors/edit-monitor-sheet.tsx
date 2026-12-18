@@ -5,9 +5,9 @@ import { MonitorForm } from "~/components/features/monitors/monitor-form";
 import { Skeleton } from "~/components/ui/skeleton";
 import { orpc } from "~/orpc/client";
 
-export function EditMonitorSheet({ monitorId, name }: { monitorId: string; name: string }) {
+export function EditMonitorSheet({ monitorId, name, isGroup }: { monitorId: string; name: string; isGroup: boolean }) {
   return (
-    <EditSheet title="Edit monitor" description={name}>
+    <EditSheet title={isGroup ? "Edit monitor" : "Edit resource"} description={name}>
       {(close) => <EditMonitorForm monitorId={monitorId} onSaved={close} />}
     </EditSheet>
   );
@@ -20,7 +20,7 @@ function EditMonitorForm({ monitorId, onSaved }: { monitorId: string; onSaved: (
   const update = useMutation(
     orpc.monitors.update.mutationOptions({
       onSuccess: async () => {
-        // Monitor names, targets and groups show up across monitors, analytics, incidents and status pages.
+        // Monitor and resource names and targets show up across monitors, analytics, incidents and status pages.
         await queryClient.invalidateQueries();
         onSaved();
       },

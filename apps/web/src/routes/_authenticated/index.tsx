@@ -77,14 +77,14 @@ function Overview() {
 
 function SummaryCards({ monitors: rows }: { monitors: MonitorWithUptime[] }) {
   const { range } = useDashboardFilters();
-  // Groups only repeat their members' numbers.
+  // Monitors only repeat their resources' numbers.
   const monitors = rows.filter((monitor) => monitor.type !== "group");
   const ratios = monitors.flatMap((monitor) => monitor.uptime[range] ?? []);
   const average = ratios.length === 0 ? null : ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length;
   const up = monitors.filter((monitor) => monitor.status === "up").length;
   const down = monitors.filter((monitor) => monitor.status === "down").length;
   const cards = [
-    ["Monitors", String(monitors.length), "text-primary", PulseRectangle01Icon],
+    ["Resources", String(monitors.length), "text-primary", PulseRectangle01Icon],
     ["Up", String(up), up > 0 ? "text-success" : "", CheckmarkCircle02Icon],
     ["Down", String(down), down > 0 ? "text-destructive" : "", AlertCircleIcon],
     [`Average uptime (${range})`, formatUptime(average), "", PercentCircleIcon],
@@ -159,9 +159,11 @@ function MonitorHealthTable({ monitors }: { monitors: MonitorWithUptime[] }) {
                   >
                     {monitor.name}
                   </Link>
-                  <div className="pt-1">
-                    <Badge variant="outline">{monitor.type}</Badge>
-                  </div>
+                  {isMember ? (
+                    <div className="pt-1">
+                      <Badge variant="outline">{monitor.type}</Badge>
+                    </div>
+                  ) : null}
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={monitor.status} />

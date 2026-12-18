@@ -4,7 +4,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { adminProcedure } from "../../procedures";
 
-// A group has no state of its own to pause: pause its members. Resuming goes back to pending with next_check_at cleared, so the next dispatcher tick checks it.
+// A monitor (group) has no state of its own to pause: pause its resources. Resuming goes back to pending with next_check_at cleared, so the next dispatcher tick checks it.
 export const togglePause = adminProcedure.input(z.object({ id: z.uuid() })).handler(async ({ input }) => {
   const [row] = await db
     .update(monitors)

@@ -7,7 +7,7 @@ export type MonitorWithUptime = Awaited<ReturnType<typeof orpc.analytics.overvie
 
 interface MonitorDetail {
   monitor: MonitorWithUptime;
-  // A group's monitors; empty for anything else.
+  // A monitor's resources; empty for a resource.
   members: MonitorWithUptime[];
   range: AnalyticsRange;
   setRange: (range: AnalyticsRange) => void;

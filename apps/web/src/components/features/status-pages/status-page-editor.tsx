@@ -197,13 +197,13 @@ export function StatusPageEditor({ defaultValues, savedValues = defaultValues, i
                       }
                     }}
                   >
-                    <SelectTrigger className="w-full border-dashed" aria-label="Add a monitor or group">
-                      <SelectValue placeholder="Add a monitor or group…" />
+                    <SelectTrigger className="w-full border-dashed" aria-label="Add a monitor or resource">
+                      <SelectValue placeholder="Add a monitor or resource…" />
                     </SelectTrigger>
                     <SelectContent>
                       {unselected.map((monitor) => (
                         <SelectItem key={monitor.id} value={monitor.id}>
-                          {monitor.type === "group" ? `${monitor.name} (group)` : monitor.name}
+                          {monitor.parentId === null ? monitor.name : `${monitorNames.get(monitor.parentId) ?? "?"} › ${monitor.name}`}
                         </SelectItem>
                       ))}
                     </SelectContent>

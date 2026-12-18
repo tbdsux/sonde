@@ -6,7 +6,7 @@ import { adminProcedure } from "../../procedures";
 
 export const create = adminProcedure.input(monitorInputSchema).handler(async ({ input, context }) => {
   const isHeartbeat = input.type === "heartbeat";
-  // Groups are never probed, and heartbeats wait for pings: neither is scheduled.
+  // Monitors (groups) are never probed, and heartbeats wait for pings: neither is scheduled.
   const isScheduled = input.type === "http" || input.type === "tcp";
   // Startup jitter so monitors created together don't check in the same dispatcher tick.
   const jitterMs = Math.random() * Math.min(input.intervalSeconds, 30) * 1000;
@@ -29,7 +29,7 @@ export const create = adminProcedure.input(monitorInputSchema).handler(async ({ 
       throw new ORPCError("INTERNAL_SERVER_ERROR");
     }
 
-    // A group never alerts itself; its members do.
+    // A monitor never alerts itself; its resources do.
     await setMonitorChannels(tx, row.id, input.type === "group" ? [] : input.channelIds);
 
     return row.id;

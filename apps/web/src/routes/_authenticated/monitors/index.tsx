@@ -37,9 +37,8 @@ function MonitorsPage() {
   const monitors = useQuery(orpc.monitors.list.queryOptions({ refetchInterval: 5000 }));
   const canManage = useCanManage();
   const members = membersByGroup(monitors.data ?? []);
-  const topLevel = (monitors.data ?? []).filter((monitor) => monitor.parentId === null);
-  const ungrouped = topLevel.filter((monitor) => monitor.type !== "group");
-  const groups = topLevel.filter((monitor) => monitor.type === "group");
+  // Every resource belongs to a monitor, so the top level is the monitors.
+  const groups = (monitors.data ?? []).filter((monitor) => monitor.parentId === null);
 
   return (
     <main className="space-y-4 p-6">
@@ -87,7 +86,6 @@ function MonitorsPage() {
       ) : null}
       {monitors.data && monitors.data.length > 0 ? (
         <div className="space-y-8">
-          {ungrouped.length > 0 ? <MonitorGrid monitors={ungrouped} canManage={canManage} /> : null}
           {groups.map((group) => {
             const groupMembers = members.get(group.id) ?? [];
 
@@ -108,7 +106,11 @@ function MonitorsPage() {
                   ))}
                   {canManage ? <MonitorActions monitor={group} /> : null}
                 </div>
-                {groupMembers.length > 0 ? <MonitorGrid monitors={groupMembers} canManage={canManage} /> : null}
+                {groupMembers.length > 0 ? (
+                  <MonitorGrid monitors={groupMembers} canManage={canManage} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">No resources yet: nothing is checked.</p>
+                )}
               </section>
             );
           })}
@@ -173,6 +175,12 @@ function MonitorActions({ monitor }: { monitor: Monitor }) {
 
   return (
     <div className="flex flex-1 flex-wrap items-center gap-2">
+        {isGroup ? (
+          <Link to="/monitors/$monitorId/resources/new" params={{ monitorId: monitor.id }} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+            Add resource
+          </Link>
+        ) : null}
         {monitor.type === "heartbeat" || isGroup ? null : (
           <Button
             variant="outline"
@@ -205,7 +213,7 @@ function MonitorActions({ monitor }: { monitor: Monitor }) {
           className="ms-auto"
           disabled={remove.isPending}
           onClick={() => {
-            const consequence = isGroup ? "Its monitors stay, ungrouped." : "Its incidents are deleted too.";
+            const consequence = isGroup ? "Its resources and their incidents are deleted too." : "Its incidents are deleted too.";
 
             if (window.confirm(`Delete "${monitor.name}"? ${consequence}`)) {
               remove.mutate({ id: monitor.id });

@@ -97,7 +97,7 @@ export async function setMonitorChannels(tx: Pick<typeof db, "delete" | "insert"
   }
 }
 
-// A monitor may only join an existing group (one level deep, so never another member).
+// A resource may only be added to an existing monitor (a group row, never another resource).
 export async function assertGroup(tx: Pick<typeof db, "select">, parentId: string | null) {
   if (parentId === null) {
     return;
@@ -109,7 +109,7 @@ export async function assertGroup(tx: Pick<typeof db, "select">, parentId: strin
     .where(and(eq(monitors.id, parentId), eq(monitors.type, "group")));
 
   if (!group) {
-    throw new ORPCError("BAD_REQUEST", { message: "That group no longer exists" });
+    throw new ORPCError("BAD_REQUEST", { message: "That monitor no longer exists" });
   }
 }
 
