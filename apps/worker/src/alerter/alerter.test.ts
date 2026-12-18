@@ -33,18 +33,24 @@ const incident = {
   acknowledgedBy: null,
   createdAt: new Date("2026-12-01T10:00:00Z"),
 };
-const opened = incidentMessage("incident_opened", incident, monitor);
+const opened = incidentMessage("incident_opened", incident, monitor, null);
 
 void test("incident and SSL messages carry the monitor, the cause and the timing", () => {
   assert.equal(opened.title, "API @everyone is down");
   assert.equal(opened.text, "Cause: Expected 200-299, got 503\nTarget: https://api.example.com/health\nSince: 2026-12-01T10:00:00.000Z");
 
-  const resolved = incidentMessage("incident_resolved", incident, monitor);
+  const resolved = incidentMessage("incident_resolved", incident, monitor, null);
 
   assert.equal(resolved.title, "API @everyone is back up");
   assert.match(resolved.text, /^Down for 1h 2m 3s\n/);
   assert.deepEqual(resolved.occurredAt, incident.resolvedAt);
-  assert.equal(sslExpiryMessage(monitor, 7).title, "Certificate for API @everyone expires in 7 days");
+  assert.equal(sslExpiryMessage(monitor, null, 7).title, "Certificate for API @everyone expires in 7 days");
+});
+
+void test("a resource's alerts name its monitor first", () => {
+  assert.equal(incidentMessage("incident_opened", incident, monitor, "Shop").title, "Shop › API @everyone is down");
+  assert.equal(incidentMessage("incident_resolved", incident, monitor, "Shop").title, "Shop › API @everyone is back up");
+  assert.equal(sslExpiryMessage(monitor, "Shop", 7).title, "Certificate for Shop › API @everyone expires in 7 days");
 });
 
 void test("webhook payload is the plain alert as JSON", () => {

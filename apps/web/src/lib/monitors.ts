@@ -3,7 +3,8 @@ import { randomBytes } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { NO_UPTIME, getUptime, getUptimeBars } from "@sonde/clickhouse";
 import { db, monitorNotificationChannels, monitors } from "@sonde/db";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { AnalyticsRange, MonitorInput } from "@sonde/shared";
 import { parseHeaderLines, parseThresholdDays } from "@sonde/shared";
 import { decryptSecret, encryptSecret } from "@sonde/shared/crypto";
@@ -11,6 +12,10 @@ import { env } from "./env";
 import { averageUptime, groupStatus, membersByGroup, sumBars } from "./monitor-groups";
 
 type MonitorRow = typeof monitors.$inferSelect;
+
+// "Shop › API": a resource's name alone is ambiguous across monitors. Left-join `parentMonitors` on monitors.parent_id.
+export const parentMonitors = alias(monitors, "parent");
+export const monitorLabel = sql<string>`coalesce(${parentMonitors.name} || ' › ' || ${monitors.name}, ${monitors.name})`;
 
 export function newHeartbeatToken() {
   return randomBytes(24).toString("base64url");
