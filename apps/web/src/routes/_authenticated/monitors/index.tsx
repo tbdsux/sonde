@@ -194,19 +194,18 @@ function MonitorActions({ monitor }: { monitor: Monitor }) {
             {triggerCheck.isSuccess && !triggerCheck.data.queued ? "Already queued" : "Check now"}
           </Button>
         )}
-        {isGroup ? null : (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={togglePause.isPending}
-            onClick={() => {
-              togglePause.mutate({ id: monitor.id });
-            }}
-          >
-            <HugeiconsIcon icon={isPaused ? PlayIcon : PauseIcon} data-icon="inline-start" />
-            {isPaused ? "Resume" : "Pause"}
-          </Button>
-        )}
+        {/* On a monitor this pauses or resumes all its resources. */}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={togglePause.isPending}
+          onClick={() => {
+            togglePause.mutate({ id: monitor.id });
+          }}
+        >
+          <HugeiconsIcon icon={isPaused ? PlayIcon : PauseIcon} data-icon="inline-start" />
+          {isPaused ? "Resume" : "Pause"}
+        </Button>
         <Button
           variant="destructive"
           size="sm"
