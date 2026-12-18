@@ -36,6 +36,13 @@
       "when": 1797091162342,
       "tag": "0004_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797433610418,
+      "tag": "0005_monitor_badges",
+      "breakpoints": true
     }
   ]
 }

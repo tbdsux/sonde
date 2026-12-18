@@ -19,6 +19,8 @@ before(async () => {
 
   assert.ok(monitor);
   assert.deepEqual(monitor.sslAlertThresholdDays, [14, 7]);
+  // Public badges are opt-in.
+  assert.equal(monitor.badgeEnabled, false);
   monitorId = monitor.id;
 });
 

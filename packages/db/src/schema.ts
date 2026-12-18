@@ -168,6 +168,8 @@ export const monitors = pgTable(
     lastHeartbeatAt: timestamptz("last_heartbeat_at"),
     heartbeatToken: text("heartbeat_token"),
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    // Public status and uptime badges at /api/badge/<id>/*. Off, those answer 404 like an unknown monitor.
+    badgeEnabled: boolean("badge_enabled").notNull().default(false),
     // The group this monitor belongs to. Deleting the group leaves its monitors ungrouped.
     parentId: uuid("parent_id").references((): AnyPgColumn => monitors.id, { onDelete: "set null" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),

@@ -54,6 +54,8 @@ export function toMonitorSummary(row: MonitorRow, withToken: boolean) {
     lastCheckedAt: row.lastCheckedAt,
     lastHeartbeatAt: row.lastHeartbeatAt,
     heartbeatUrl: withToken && row.heartbeatToken ? new URL(`/api/heartbeat/${row.heartbeatToken}`, env.APP_URL).href : null,
+    // Badges are public once turned on, so viewers get the base URL too. Null while they are off.
+    badgeUrl: row.badgeEnabled ? new URL(`/api/badge/${row.id}`, env.APP_URL).href : null,
     parentId: row.parentId,
   };
 }

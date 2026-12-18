@@ -4,8 +4,8 @@
 
 # Sonde
 
-Self-hosted uptime monitoring: HTTP/TCP/heartbeat monitors and groups of them, public status pages built from
-those, SSL expiry warnings, incidents, and alerts (Webhook, Discord, Telegram, SMTP), with analytics in ClickHouse. Code rules are in
+Self-hosted uptime monitoring: HTTP/TCP/heartbeat monitors and groups of them, public status pages and
+embeddable badges built from those, SSL expiry warnings, incidents, and alerts (Webhook, Discord, Telegram, SMTP), with analytics in ClickHouse. Code rules are in
 [CODING_GUIDELINES.md](CODING_GUIDELINES.md).
 
 | Path | What |

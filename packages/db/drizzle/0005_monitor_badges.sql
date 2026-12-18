@@ -1,0 +1,1 @@
+ALTER TABLE "monitors" ADD COLUMN "badge_enabled" boolean DEFAULT false NOT NULL;

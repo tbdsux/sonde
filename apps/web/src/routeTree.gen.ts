@@ -25,6 +25,7 @@ import { Route as AuthenticatedMonitorsNewRouteImport } from './routes/_authenti
 import { Route as ApiHeartbeatTokenRouteImport } from './routes/api/heartbeat.$token'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc.$'
 import { Route as AuthenticatedMonitorsMonitorIdIndexRouteImport } from './routes/_authenticated/monitors/$monitorId.index'
+import { Route as ApiBadgeMonitorIdKindRouteImport } from './routes/api/badge.$monitorId.$kind'
 import { Route as AuthenticatedMonitorsMonitorIdStatusPagesStatusPageIdRouteImport } from './routes/_authenticated/monitors/$monitorId.status-pages.$statusPageId'
 import { Route as AuthenticatedMonitorsMonitorIdStatusPagesNewRouteImport } from './routes/_authenticated/monitors/$monitorId.status-pages.new'
 
@@ -113,6 +114,11 @@ const AuthenticatedMonitorsMonitorIdIndexRoute =
     path: '/monitors/$monitorId/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const ApiBadgeMonitorIdKindRoute = ApiBadgeMonitorIdKindRouteImport.update({
+  id: '/api/badge/$monitorId/$kind',
+  path: '/api/badge/$monitorId/$kind',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedMonitorsMonitorIdStatusPagesStatusPageIdRoute =
   AuthenticatedMonitorsMonitorIdStatusPagesStatusPageIdRouteImport.update({
     id: '/monitors/$monitorId/status-pages/$statusPageId',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/alerts/': typeof AuthenticatedAlertsIndexRoute
   '/incidents/': typeof AuthenticatedIncidentsIndexRoute
   '/monitors/': typeof AuthenticatedMonitorsIndexRoute
+  '/api/badge/$monitorId/$kind': typeof ApiBadgeMonitorIdKindRoute
   '/monitors/$monitorId/': typeof AuthenticatedMonitorsMonitorIdIndexRoute
   '/monitors/$monitorId/status-pages/$statusPageId': typeof AuthenticatedMonitorsMonitorIdStatusPagesStatusPageIdRoute
   '/monitors/$monitorId/status-pages/new': typeof AuthenticatedMonitorsMonitorIdStatusPagesNewRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/alerts': typeof AuthenticatedAlertsIndexRoute
   '/incidents': typeof AuthenticatedIncidentsIndexRoute
   '/monitors': typeof AuthenticatedMonitorsIndexRoute
+  '/api/badge/$monitorId/$kind': typeof ApiBadgeMonitorIdKindRoute
   '/monitors/$monitorId': typeof AuthenticatedMonitorsMonitorIdIndexRoute
   '/monitors/$monitorId/status-pages/$statusPageId': typeof AuthenticatedMonitorsMonitorIdStatusPagesStatusPageIdRoute
   '/monitors/$monitorId/status-pages/new': typeof AuthenticatedMonitorsMonitorIdStatusPagesNewRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/_authenticated/alerts/': typeof AuthenticatedAlertsIndexRoute
   '/_authenticated/incidents/': typeof AuthenticatedIncidentsIndexRoute
   '/_authenticated/monitors/': typeof AuthenticatedMonitorsIndexRoute
+  '/api/badge/$monitorId/$kind': typeof ApiBadgeMonitorIdKindRoute
   '/_authenticated/monitors/$monitorId/': typeof AuthenticatedMonitorsMonitorIdIndexRoute
   '/_authenticated/monitors/$monitorId/status-pages/$statusPageId': typeof AuthenticatedMonitorsMonitorIdStatusPagesStatusPageIdRoute
   '/_authenticated/monitors/$monitorId/status-pages/new': typeof AuthenticatedMonitorsMonitorIdStatusPagesNewRoute
@@ -202,6 +211,7 @@ export interface FileRouteTypes {
     | '/alerts/'
     | '/incidents/'
     | '/monitors/'
+    | '/api/badge/$monitorId/$kind'
     | '/monitors/$monitorId/'
     | '/monitors/$monitorId/status-pages/$statusPageId'
     | '/monitors/$monitorId/status-pages/new'
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/alerts'
     | '/incidents'
     | '/monitors'
+    | '/api/badge/$monitorId/$kind'
     | '/monitors/$monitorId'
     | '/monitors/$monitorId/status-pages/$statusPageId'
     | '/monitors/$monitorId/status-pages/new'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/_authenticated/alerts/'
     | '/_authenticated/incidents/'
     | '/_authenticated/monitors/'
+    | '/api/badge/$monitorId/$kind'
     | '/_authenticated/monitors/$monitorId/'
     | '/_authenticated/monitors/$monitorId/status-pages/$statusPageId'
     | '/_authenticated/monitors/$monitorId/status-pages/new'
@@ -254,6 +266,7 @@ export interface RootRouteChildren {
   StatusSlugRoute: typeof StatusSlugRoute
   ApiHeartbeatTokenRoute: typeof ApiHeartbeatTokenRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
+  ApiBadgeMonitorIdKindRoute: typeof ApiBadgeMonitorIdKindRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -370,6 +383,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMonitorsMonitorIdIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/badge/$monitorId/$kind': {
+      id: '/api/badge/$monitorId/$kind'
+      path: '/api/badge/$monitorId/$kind'
+      fullPath: '/api/badge/$monitorId/$kind'
+      preLoaderRoute: typeof ApiBadgeMonitorIdKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/monitors/$monitorId/status-pages/$statusPageId': {
       id: '/_authenticated/monitors/$monitorId/status-pages/$statusPageId'
       path: '/monitors/$monitorId/status-pages/$statusPageId'
@@ -430,6 +450,7 @@ const rootRouteChildren: RootRouteChildren = {
   StatusSlugRoute: StatusSlugRoute,
   ApiHeartbeatTokenRoute: ApiHeartbeatTokenRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
+  ApiBadgeMonitorIdKindRoute: ApiBadgeMonitorIdKindRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
