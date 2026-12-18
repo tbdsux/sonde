@@ -50,6 +50,13 @@
       "when": 1797593297054,
       "tag": "0006_monitor_resources",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797597905827,
+      "tag": "0007_monitor_channels",
+      "breakpoints": true
     }
   ]
 }

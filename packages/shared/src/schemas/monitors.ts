@@ -67,6 +67,7 @@ export const monitorInputSchema = z
     // Extra checks after a failure before the monitor counts as down.
     retryCount: z.number("Enter a number").int().min(0, "At least 0").max(10, "At most 10"),
     sslAlertThresholdDays: z.string().trim().regex(THRESHOLD_DAYS, "Use up to 5 day counts, e.g. 14, 7"),
+    // A monitor's alert channels. Ignored for resources: they alert their monitor's.
     channelIds: z.array(z.uuid()).max(50),
     // The monitor (a "group" row) a resource belongs to. Ignored for monitors: they don't nest.
     parentId: z.uuid().nullable(),

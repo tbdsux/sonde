@@ -38,7 +38,9 @@ function NewMonitorPage() {
             <HugeiconsIcon icon={PulseRectangle01Icon} />
             New monitor
           </CardTitle>
-          <CardDescription>Name the service or site. Add the URLs, ports and heartbeats to check on its page next.</CardDescription>
+          <CardDescription>
+            Name the service or site and pick where its alerts go. Add the URLs, ports and heartbeats to check on its page next.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <MonitorForm defaultValues={{ ...EMPTY_MONITOR, type: "group" }} isEdit={false} error={create.error} onSubmit={create.mutateAsync} />

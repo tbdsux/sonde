@@ -40,7 +40,9 @@ function NewResourcePage() {
             <HugeiconsIcon icon={PulseRectangle01Icon} />
             New resource
           </CardTitle>
-          <CardDescription>Start with what to check. Alerts, retries and request options are in Edit on the resource's page.</CardDescription>
+          <CardDescription>
+            Start with what to check. It alerts its monitor's channels. Retries and request options are in Edit on the resource's page.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <MonitorForm defaultValues={{ ...EMPTY_MONITOR, parentId: monitorId }} isEdit={false} error={create.error} onSubmit={create.mutateAsync} />

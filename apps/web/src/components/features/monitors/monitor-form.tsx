@@ -40,7 +40,8 @@ type MonitorFormProps = {
 
 export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorFormProps) {
   const isMonitor = defaultValues.type === "group";
-  const channels = useQuery(orpc.alerts.listChannels.queryOptions({ enabled: isEdit && !isMonitor }));
+  // Alert channels live on the monitor: its resources alert them.
+  const channels = useQuery(orpc.alerts.listChannels.queryOptions({ enabled: isMonitor }));
   const channelOptions = (channels.data ?? []).map((channel) => ({
     value: channel.id,
     label: `${channel.name} (${channel.type}${channel.isEnabled ? "" : ", disabled"})`,
@@ -146,15 +147,6 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
                           />
                         )}
                       </form.AppField>
-                      <form.AppField name="channelIds">
-                        {(field) => (
-                          <field.CheckboxGroupField
-                            label="Alert channels"
-                            options={channelOptions}
-                            empty={channels.isPending ? "Loading channels…" : "No notification channels yet. Add one under Alerts."}
-                          />
-                        )}
-                      </form.AppField>
                     </>
                   ) : null}
                 </>
@@ -162,6 +154,17 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
             </>
           )}
         </form.Subscribe>
+        {isMonitor ? (
+          <form.AppField name="channelIds">
+            {(field) => (
+              <field.CheckboxGroupField
+                label="Alert channels"
+                options={channelOptions}
+                empty={channels.isPending ? "Loading channels…" : "No notification channels yet. Add one under Alerts."}
+              />
+            )}
+          </form.AppField>
+        ) : null}
         {isEdit ? <form.AppField name="tags">{(field) => <field.TagsField label="Tags" />}</form.AppField> : null}
         {error ? <FieldError>{error.message}</FieldError> : null}
         <form.AppForm>

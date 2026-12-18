@@ -4,7 +4,7 @@ import type { JobData, PgBoss } from "@sonde/queue";
 import { sendJob } from "@sonde/queue";
 import { decryptSecret } from "@sonde/shared/crypto";
 import { logger } from "@sonde/shared/logger";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { sendAlert } from "../alerter";
 import { retryDelaySeconds } from "../alerter/delivery";
 import type { AlertMessage } from "../alerter/message";
@@ -29,12 +29,14 @@ async function monitorIdOf(data: AlertJob) {
 
 async function fanOut(boss: PgBoss, data: AlertJob) {
   const monitorId = await monitorIdOf(data);
+  // A resource alerts its monitor's channels; the coalesce keeps a parentless row (none since 0006) alerting its own.
   const channels = monitorId
     ? await db
         .select({ id: notificationChannels.id })
-        .from(monitorNotificationChannels)
+        .from(monitors)
+        .innerJoin(monitorNotificationChannels, eq(monitorNotificationChannels.monitorId, sql`coalesce(${monitors.parentId}, ${monitors.id})`))
         .innerJoin(notificationChannels, eq(notificationChannels.id, monitorNotificationChannels.channelId))
-        .where(and(eq(monitorNotificationChannels.monitorId, monitorId), eq(notificationChannels.isEnabled, true)))
+        .where(and(eq(monitors.id, monitorId), eq(notificationChannels.isEnabled, true)))
     : [];
 
   if (channels.length === 0) {

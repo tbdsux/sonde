@@ -29,8 +29,8 @@ export const create = adminProcedure.input(monitorInputSchema).handler(async ({ 
       throw new ORPCError("INTERNAL_SERVER_ERROR");
     }
 
-    // A monitor never alerts itself; its resources do.
-    await setMonitorChannels(tx, row.id, input.type === "group" ? [] : input.channelIds);
+    // Channels belong to the monitor; its resources alert them.
+    await setMonitorChannels(tx, row.id, input.type === "group" ? input.channelIds : []);
 
     return row.id;
   });
