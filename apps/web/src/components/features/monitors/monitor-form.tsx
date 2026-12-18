@@ -76,11 +76,11 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
                   <form.AppField name="targetUrl">
                     {(field) => <field.TextField label="URL" type="url" placeholder="https://example.com/health" />}
                   </form.AppField>
+                  <form.AppField name="method">
+                    {(field) => <field.SelectField label="Method" options={METHOD_OPTIONS} />}
+                  </form.AppField>
                   {isEdit ? (
                     <>
-                      <form.AppField name="method">
-                        {(field) => <field.SelectField label="Method" options={METHOD_OPTIONS} />}
-                      </form.AppField>
                       <form.AppField name="expectedStatusCodes">
                         {(field) => <field.TextField label="Expected status codes" placeholder="200-299,301" />}
                       </form.AppField>

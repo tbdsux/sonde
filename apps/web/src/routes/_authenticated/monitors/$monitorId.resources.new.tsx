@@ -41,7 +41,7 @@ function NewResourcePage() {
             New resource
           </CardTitle>
           <CardDescription>
-            Start with what to check. It alerts its monitor's channels. Retries and request options are in Edit on the resource's page.
+            Start with what to check. It alerts its monitor's channels. Retries, headers, body and other request options are in Edit on the resource's page.
           </CardDescription>
         </CardHeader>
         <CardContent>
