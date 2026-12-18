@@ -11,6 +11,7 @@ import { RangePicker } from "~/components/features/analytics/range-picker";
 import { UptimeLegend, UptimeStrip } from "~/components/features/analytics/uptime-strip";
 import { IncidentTable } from "~/components/features/incidents/incident-table";
 import { EditMonitorSheet } from "~/components/features/monitors/edit-monitor-sheet";
+import { MonitorBadges } from "~/components/features/monitors/monitor-badges";
 import { StatusBadge } from "~/components/features/monitors/status-badge";
 import { MonitorStatusPages } from "~/components/features/status-pages/monitor-status-pages";
 import { Badge } from "~/components/ui/badge";
@@ -93,6 +94,7 @@ function MonitorDetail() {
       {isGroup ? <GroupMembers /> : null}
       <MonitorIncidents />
       <MonitorStatusPages />
+      <MonitorBadges />
       {/* A group has no checks of its own: its members' latency and logs are on their pages. */}
       {monitor.type === "heartbeat" || isGroup ? null : <LatencySection />}
       {/* Keyed by monitor too: the route component stays mounted when moving between monitors. */}
