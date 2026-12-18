@@ -18,6 +18,11 @@ export function groupStatus(memberStatuses: Status[]): Status {
   return memberStatuses.length > 0 && memberStatuses.every((status) => status === "paused") ? "paused" : "pending";
 }
 
+// The certificate that runs out first speaks for the group.
+export function earliestExpiry(dates: (Date | null)[]) {
+  return dates.reduce<Date | null>((first, date) => (date !== null && (first === null || date < first) ? date : first), null);
+}
+
 function mean(values: (number | null)[]) {
   const present = values.filter((value) => value !== null);
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CheckAction } from "./incident-state";
-import { nextState, sslAlertDecision } from "./incident-state";
+import { nextSslExpiresAt, nextState, sslAlertDecision } from "./incident-state";
 
 type State = Parameters<typeof nextState>[0];
 
@@ -80,4 +80,15 @@ void test("SSL: a renewed certificate resets the warnings", () => {
 void test("SSL: a first check already past several thresholds warns once, at the tightest", () => {
   assert.deepEqual(sslAlertDecision([30, 14, 7], null, 5), { alertAt: 7, lastAlerted: 7 });
   assert.deepEqual(sslAlertDecision([30, 14, 7], 7, 5), { alertAt: null, lastAlerted: 7 });
+});
+
+void test("the stored certificate date follows checks, and survives failed handshakes only on https", () => {
+  const stored = new Date("2027-01-01T00:00:00Z");
+  const renewed = new Date("2027-04-01T00:00:00Z");
+
+  assert.equal(nextSslExpiresAt("https://example.com", renewed, stored), renewed);
+  // An expired certificate fails the handshake: the old date is what says it expired.
+  assert.equal(nextSslExpiresAt("https://example.com", null, stored), stored);
+  assert.equal(nextSslExpiresAt("http://example.com", null, stored), null);
+  assert.equal(nextSslExpiresAt("example.com:443", null, stored), null);
 });

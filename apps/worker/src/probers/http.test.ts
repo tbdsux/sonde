@@ -88,6 +88,7 @@ void test("measures per-phase timings that add up to the total", async () => {
   assert.ok(result.dnsMs >= 0 && result.connectMs >= 0);
   assert.equal(result.tlsMs, 0);
   assert.equal(result.tlsExpiryDays, -1);
+  assert.equal(result.tlsExpiresAt, null);
   assert.ok(result.responseTimeMs >= result.dnsMs + result.connectMs + result.ttfbMs - 2, JSON.stringify(result));
 });
 

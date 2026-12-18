@@ -2,9 +2,13 @@ import type { MonitorCheckRow } from "@sonde/clickhouse";
 import { SsrfBlockedError } from "./ssrf-guard";
 
 // Probes never report "degraded"; that status is left for later use.
-export type ProbeResult = Omit<MonitorCheckRow, "monitorId" | "checkedAt" | "checkType" | "status"> & { status: "up" | "down" };
+// tlsExpiresAt is the certificate's own date, which tlsExpiryDays rounds down; null without a handshake.
+export type ProbeResult = Omit<MonitorCheckRow, "monitorId" | "checkedAt" | "checkType" | "status"> & {
+  status: "up" | "down";
+  tlsExpiresAt: Date | null;
+};
 
-export const NO_TIMINGS = { dnsMs: 0, connectMs: 0, tlsMs: 0, ttfbMs: 0, tlsExpiryDays: -1 };
+export const NO_TIMINGS = { dnsMs: 0, connectMs: 0, tlsMs: 0, ttfbMs: 0, tlsExpiryDays: -1, tlsExpiresAt: null };
 
 export function elapsedSince(start: number) {
   return Math.max(0, Math.round(performance.now() - start));

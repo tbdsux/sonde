@@ -28,6 +28,12 @@ export function nextState(
   return { status: "down", consecutiveFailures, action: "open_incident" };
 }
 
+// A date read on this check wins. A failed handshake reads none, so an https target keeps its last one (an expired
+// certificate stays expired); anything else has no certificate.
+export function nextSslExpiresAt(targetUrl: string, readNow: Date | null, stored: Date | null) {
+  return readNow ?? (targetUrl.startsWith("https:") ? stored : null);
+}
+
 // Which threshold to warn at now (alertAt) and what to remember for the next check (lastAlerted).
 export function sslAlertDecision(thresholds: number[], lastAlerted: number | null, daysLeft: number) {
   // Days left only shrink for one certificate, so more days than the last warning means it was renewed.

@@ -41,6 +41,7 @@ interface Hop {
   tlsMs: number;
   ttfbMs: number;
   tlsExpiryDays: number;
+  tlsExpiresAt: Date | null;
 }
 
 interface HopRequest {
@@ -51,7 +52,7 @@ interface HopRequest {
 
 // One request against an address the SSRF guard already approved. Timings are durations of each phase.
 async function requestOnce(url: URL, { method, headers, body }: HopRequest, target: LookupAddress, signal: AbortSignal) {
-  const marks = { start: performance.now(), connect: 0, tls: 0, tlsExpiryDays: -1 };
+  const marks = { start: performance.now(), connect: 0, tls: 0, tlsExpiryDays: -1, tlsExpiresAt: null as Date | null };
   const request = (url.protocol === "https:" ? https : http).request(url, {
     method,
     headers: { "user-agent": "Sonde uptime monitor", ...headers },
@@ -70,7 +71,8 @@ async function requestOnce(url: URL, { method, headers, body }: HopRequest, targ
 
       const validTo = socket instanceof TLSSocket ? socket.getPeerCertificate().valid_to : undefined;
 
-      marks.tlsExpiryDays = validTo ? Math.floor((Date.parse(validTo) - Date.now()) / DAY_MS) : -1;
+      marks.tlsExpiresAt = validTo ? new Date(validTo) : null;
+      marks.tlsExpiryDays = marks.tlsExpiresAt ? Math.floor((marks.tlsExpiresAt.getTime() - Date.now()) / DAY_MS) : -1;
     });
   });
 
@@ -91,6 +93,7 @@ async function requestOnce(url: URL, { method, headers, body }: HopRequest, targ
       tlsMs: marks.tls ? Math.round(marks.tls - marks.connect) : 0,
       ttfbMs: Math.round(firstByte - requestSent),
       tlsExpiryDays: marks.tlsExpiryDays,
+      tlsExpiresAt: marks.tlsExpiresAt,
     } satisfies Hop,
   };
 }

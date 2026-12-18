@@ -163,6 +163,8 @@ export const monitors = pgTable(
     sslAlertLastSentAt: timestamptz("ssl_alert_last_sent_at"),
     // Tightest threshold already alerted for the current certificate; cleared when a renewed one is back above it.
     sslAlertLastThresholdDays: integer("ssl_alert_last_threshold_days"),
+    // When the target's certificate expires, from the last check that read one. Null off https and before then.
+    sslExpiresAt: timestamptz("ssl_expires_at"),
     status: monitorStatus("status").notNull().default("pending"),
     nextCheckAt: timestamptz("next_check_at"),
     lastCheckedAt: timestamptz("last_checked_at"),

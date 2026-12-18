@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { averageUptime, groupStatus, nestMonitors, sumBars } from "./monitor-groups";
+import { averageUptime, earliestExpiry, groupStatus, nestMonitors, sumBars } from "./monitor-groups";
 
 void test("groupStatus: any member down is down, paused and pending don't count", () => {
   assert.equal(groupStatus([]), "pending");
@@ -36,4 +36,13 @@ void test("nestMonitors puts members right after their group", () => {
     nestMonitors(rows).map(({ monitor, isMember }) => `${monitor.id}${isMember ? "*" : ""}`),
     ["g", "a*", "s"],
   );
+});
+
+void test("earliestExpiry takes the first certificate to run out, skipping members without one", () => {
+  const soon = new Date("2027-01-01T00:00:00Z");
+  const later = new Date("2027-06-01T00:00:00Z");
+
+  assert.equal(earliestExpiry([later, null, soon]), soon);
+  assert.equal(earliestExpiry([null, null]), null);
+  assert.equal(earliestExpiry([]), null);
 });

@@ -9,7 +9,7 @@ import type { AnalyticsRange, MonitorInput } from "@sonde/shared";
 import { parseHeaderLines, parseThresholdDays } from "@sonde/shared";
 import { decryptSecret, encryptSecret } from "@sonde/shared/crypto";
 import { env } from "./env";
-import { averageUptime, groupStatus, membersByGroup, sumBars } from "./monitor-groups";
+import { averageUptime, earliestExpiry, groupStatus, membersByGroup, sumBars } from "./monitor-groups";
 
 type MonitorRow = typeof monitors.$inferSelect;
 
@@ -61,6 +61,7 @@ export function toMonitorSummary(row: MonitorRow, withToken: boolean) {
     heartbeatUrl: withToken && row.heartbeatToken ? new URL(`/api/heartbeat/${row.heartbeatToken}`, env.APP_URL).href : null,
     // Badges are public once turned on, so viewers get the base URL too. Null while they are off.
     badgeUrl: row.badgeEnabled ? new URL(`/api/badge/${row.id}`, env.APP_URL).href : null,
+    sslExpiresAt: row.sslExpiresAt,
     parentId: row.parentId,
   };
 }
@@ -118,13 +119,23 @@ export async function assertGroup(tx: Pick<typeof db, "select">, parentId: strin
   }
 }
 
-// The stored status of a group means nothing: it comes from its members, which must be among `rows`.
+// A group's stored status and certificate date mean nothing: they come from its members, which must be among `rows`.
 export function withGroupStatus(rows: MonitorRow[]) {
   const members = membersByGroup(rows);
 
-  return rows.map((row) =>
-    row.type === "group" ? { ...row, status: groupStatus((members.get(row.id) ?? []).map((member) => member.status)) } : row,
-  );
+  return rows.map((row) => {
+    if (row.type !== "group") {
+      return row;
+    }
+
+    const resources = members.get(row.id) ?? [];
+
+    return {
+      ...row,
+      status: groupStatus(resources.map((member) => member.status)),
+      sslExpiresAt: earliestExpiry(resources.map((member) => member.sslExpiresAt)),
+    };
+  });
 }
 
 // Uptime per row id; a group averages its members, which must be among `rows`.

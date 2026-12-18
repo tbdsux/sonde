@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { env } from "../env";
 import { applyCheckOutcome, checkSslExpiry } from "../incident-engine";
+import { nextSslExpiresAt } from "../incident-state";
 import { probeHttp } from "../probers/http";
 import { probeTcp } from "../probers/tcp";
 
@@ -70,6 +71,13 @@ export async function runMonitorCheck(boss: PgBoss, monitorId: string) {
   }
 
   await checkSslExpiry(boss, monitor, result.tlsExpiryDays);
+
+  // For certificate badges. Written only when it changes, which for one certificate is once.
+  const sslExpiresAt = nextSslExpiresAt(monitor.targetUrl, result.tlsExpiresAt, monitor.sslExpiresAt);
+
+  if (sslExpiresAt?.getTime() !== monitor.sslExpiresAt?.getTime()) {
+    await db.update(monitors).set({ sslExpiresAt }).where(eq(monitors.id, monitorId));
+  }
 
   // Last, and best-effort: a slow or failing ClickHouse must not delay or stop status changes, incidents and alerts.
   try {
