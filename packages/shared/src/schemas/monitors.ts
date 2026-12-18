@@ -93,6 +93,11 @@ export const monitorInputSchema = z
     if (input.type === "http" && input.headers.split("\n").some((line) => line.trim() !== "" && !HEADER_LINE.test(line.trim()))) {
       ctx.addIssue({ code: "custom", path: ["headers"], message: "One header per line, as Name: value" });
     }
+
+    // A HEAD response has no body, so the keyword check would fail every time.
+    if (input.type === "http" && input.method === "HEAD" && input.keyword !== "") {
+      ctx.addIssue({ code: "custom", path: ["keyword"], message: "HEAD responses have no body: use GET, or clear the keyword" });
+    }
   });
 
 export type MonitorInput = z.infer<typeof monitorInputSchema>;

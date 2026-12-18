@@ -73,6 +73,14 @@ void test("resources belong to a monitor; monitors need no target", () => {
   assert.ok(ok({ type: "group", targetUrl: "", parentId: null }));
 });
 
+void test("a keyword needs a response body, so HEAD can't have one", () => {
+  const ok = (input: object) => monitorInputSchema.safeParse({ ...base, sslAlertThresholdDays: "", ...input }).success;
+
+  assert.ok(ok({ method: "HEAD" }));
+  assert.ok(ok({ method: "GET", keyword: "ok" }));
+  assert.ok(!ok({ method: "HEAD", keyword: "ok" }));
+});
+
 void test("channel input validates only the chosen type's fields, and the stored config keeps only those", () => {
   const telegram = { ...EMPTY_CHANNEL, name: "ops", type: "telegram" as const, botToken: "123456:AAbbCCddEEffGGhhIIjjKK", chatId: "-1001234" };
   const result = channelInputSchema.safeParse(telegram);

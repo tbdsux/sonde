@@ -20,8 +20,9 @@ The type can't be changed after the resource is created.
 ## Creating and editing
 
 **Monitors → New monitor** asks for a name and the monitor's alert channels. On the monitor's page, **Add resource** asks for the resource's name,
-type, target and interval. Everything else is on the resource's edit sheet once it exists. Only admins can create,
-edit, pause or delete monitors and resources; viewers can look.
+type, target, interval and, for HTTP, method, plus headers and body for `POST`, `PUT` and `PATCH`. Everything else is
+on the resource's edit sheet once it exists. Only admins can create, edit, pause or delete monitors and resources;
+viewers can look.
 
 | Setting | Types | Default | Notes |
 | :-- | :-- | :-- | :-- |
@@ -31,7 +32,7 @@ edit, pause or delete monitors and resources; viewers can look.
 | Retries before alerting | HTTP, TCP, Heartbeat | 2 | 0 to 10. See [Retries](#retries). |
 | Method | HTTP | `GET` | `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`. |
 | Expected status codes | HTTP | `200-299` | Codes and ranges, comma-separated, e.g. `200-299,301`. |
-| Keyword | HTTP | empty | Text the response body must contain. Case-sensitive; only the first 1 MB is read. |
+| Keyword | HTTP | empty | Text the response body must contain. Case-sensitive; only the first 1 MB is read. Not with `HEAD`, whose responses have no body. |
 | Headers | HTTP | empty | One `Name: value` per line. Stored encrypted. |
 | Body | HTTP | empty | Sent as-is with the request. |
 | SSL expiry alerts | HTTP | `14, 7` | Days before expiry, up to 5 values. Empty turns it off. See [SSL expiry](#ssl-certificate-expiry). |

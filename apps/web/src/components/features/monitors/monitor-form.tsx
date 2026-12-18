@@ -12,6 +12,8 @@ const TYPE_OPTIONS = [
   { value: "heartbeat", label: "Heartbeat (push)" },
 ];
 const METHOD_OPTIONS = HTTP_METHODS.map((method) => ({ value: method, label: method }));
+// A new resource asks for headers and body only with these; the edit sheet always shows them.
+const BODY_METHODS = new Set<MonitorInput["method"]>(["POST", "PUT", "PATCH"]);
 
 export const EMPTY_MONITOR: MonitorInput = {
   name: "",
@@ -50,8 +52,11 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
     defaultValues,
     validators: { onSubmit: monitorInputSchema },
     onSubmit: async ({ value }) => {
+      // Headers and body typed before switching to a method that hides them on create aren't sent unseen.
+      const submitted = isEdit || BODY_METHODS.has(value.method) ? value : { ...value, headers: "", body: "" };
+
       // The error is rendered from the `error` prop below.
-      await onSubmit(value).catch(() => undefined);
+      await onSubmit(submitted).catch(() => undefined);
     },
   });
 
@@ -76,27 +81,39 @@ export function MonitorForm({ defaultValues, isEdit, error, onSubmit }: MonitorF
                   <form.AppField name="targetUrl">
                     {(field) => <field.TextField label="URL" type="url" placeholder="https://example.com/health" />}
                   </form.AppField>
+                  <form.AppField name="method">
+                    {(field) => <field.SelectField label="Method" options={METHOD_OPTIONS} />}
+                  </form.AppField>
                   {isEdit ? (
                     <>
-                      <form.AppField name="method">
-                        {(field) => <field.SelectField label="Method" options={METHOD_OPTIONS} />}
-                      </form.AppField>
                       <form.AppField name="expectedStatusCodes">
                         {(field) => <field.TextField label="Expected status codes" placeholder="200-299,301" />}
                       </form.AppField>
                       <form.AppField name="keyword">
                         {(field) => <field.TextField label="Keyword (optional)" placeholder="Text the body must contain" />}
                       </form.AppField>
-                      <form.AppField name="headers">
-                        {(field) => (
-                          <field.TextareaField
-                            label="Headers (optional)"
-                            placeholder="Authorization: Bearer …"
-                            description="One per line. Stored encrypted."
-                          />
-                        )}
-                      </form.AppField>
-                      <form.AppField name="body">{(field) => <field.TextareaField label="Body (optional)" />}</form.AppField>
+                    </>
+                  ) : null}
+                  <form.Subscribe selector={(state) => state.values.method}>
+                    {(method) =>
+                      isEdit || BODY_METHODS.has(method) ? (
+                        <>
+                          <form.AppField name="headers">
+                            {(field) => (
+                              <field.TextareaField
+                                label="Headers (optional)"
+                                placeholder="Authorization: Bearer …"
+                                description="One per line. Stored encrypted."
+                              />
+                            )}
+                          </form.AppField>
+                          <form.AppField name="body">{(field) => <field.TextareaField label="Body (optional)" />}</form.AppField>
+                        </>
+                      ) : null
+                    }
+                  </form.Subscribe>
+                  {isEdit ? (
+                    <>
                       <form.AppField name="sslAlertThresholdDays">
                         {(field) => (
                           <field.TextField
