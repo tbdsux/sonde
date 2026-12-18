@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Alerts go out through **notification channels**. You create channels under **Alerts → New channel**, then link them
-to monitors on each monitor's edit sheet (**Alert channels**). A monitor only alerts the channels linked to it, and
-only the enabled ones.
+to monitors when you create one or on its edit sheet (**Alert channels**). A monitor's resources alert only the
+channels linked to that monitor, and only the enabled ones.
 
 Channel settings, including tokens, passwords and webhook URLs, are stored encrypted with `APP_ENCRYPTION_KEY`.
 
@@ -15,12 +15,12 @@ Channel settings, including tokens, passwords and webhook URLs, are stored encry
 
 | Event | Title | When |
 | :-- | :-- | :-- |
-| `incident_opened` | *&lt;monitor&gt; is down* | The monitor failed past its retries and an incident opened. |
-| `incident_resolved` | *&lt;monitor&gt; is back up* | The next check passed (or a heartbeat ping arrived). Includes how long it was down. |
-| `ssl_expiry` | *Certificate for &lt;monitor&gt; expires in N days* | An HTTPS certificate reached one of the monitor's [SSL thresholds](/guides/monitors/#ssl-certificate-expiry). |
+| `incident_opened` | *&lt;monitor&gt; › &lt;resource&gt; is down* | The resource failed past its retries and an incident opened. |
+| `incident_resolved` | *&lt;monitor&gt; › &lt;resource&gt; is back up* | The next check passed (or a heartbeat ping arrived). Includes how long it was down. |
+| `ssl_expiry` | *Certificate for &lt;monitor&gt; › &lt;resource&gt; expires in N days* | An HTTPS certificate reached one of the resource's [SSL thresholds](/guides/monitors/#ssl-certificate-expiry). |
 | `test` | *Test alert from Sonde* | You pressed **Send test alert** on a channel. |
 
-Alerts are sent when the state changes, not on every failed check: a monitor that stays down sends one alert.
+Alerts are sent when the state changes, not on every failed check: a resource that stays down sends one alert.
 
 ## Channel types
 

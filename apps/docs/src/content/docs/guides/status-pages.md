@@ -6,7 +6,7 @@ sidebar:
 ---
 
 A status page is a public page at `/status/<slug>` that shows your users whether your services are up. You choose
-which monitors and groups it shows and the name each one appears under.
+which monitors and resources it shows and the name each one appears under.
 
 ## Create a page
 
@@ -19,16 +19,16 @@ already on it), add the monitor to an existing page, or open a page in the edito
 | Title | Shown at the top of the page. |
 | Description | Optional, up to 500 characters. |
 | Published | Off: a draft, only visible to signed-in users. On: anyone with the link can see it. |
-| Monitors | Up to 50 monitors or groups, each with a **public name**. Reorder them with the arrows; that is the order on the page. |
+| Monitors | Up to 50 monitors or resources, each with a **public name**. Reorder them with the arrows; that is the order on the page. |
 
 ## What visitors see
 
-- Each monitor or group under its public name, with its current status.
+- Each monitor or resource under its public name, with its current status.
 - Uptime and uptime bars over the range the visitor picks: 24 hours, 7, 30 or 90 days (the default).
 - Incidents of the last 90 days, plus any still ongoing, with start time and duration.
 
-Visitors never see a monitor's target URL or host, its internal name, or check errors. A **group** shows as one line;
-its members stay hidden, and their incidents appear under the group's public name.
+Visitors never see a resource's target URL or host, internal names, or check errors. A **monitor** shows as one line;
+its resources stay hidden, and their incidents appear under the monitor's public name.
 
 The page refreshes itself every minute.
 

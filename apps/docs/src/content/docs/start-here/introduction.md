@@ -10,7 +10,7 @@ down, alerts you, and can publish a public status page for your users.
 
 ## What it does
 
-- **Monitors**: HTTP(S) requests, TCP connections, heartbeats that your cron jobs ping, and groups of monitors.
+- **Monitors**: each one checks its resources: HTTP(S) requests, TCP connections and heartbeats that your cron jobs ping.
 - **Incidents**: opened when a monitor goes down, resolved automatically when it comes back.
 - **Alerts**: Webhook, Discord, Telegram and SMTP email channels, linked per monitor.
 - **SSL expiry warnings**: alerts a set number of days before an HTTPS certificate expires.

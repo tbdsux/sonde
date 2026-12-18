@@ -18,14 +18,14 @@ open ──(admin acknowledges)──▶ acknowledged
 
 - **Opened** when a monitor goes down: its check failed more times in a row than its
   [retry count](/guides/monitors/#retries) allows, or a heartbeat ping is overdue past its grace period. A down
-  alert goes out to the monitor's channels.
+  alert goes out to its monitor's channels.
 - **Acknowledged** when an admin presses **Acknowledge** on an open incident. This records who did it on the
   timeline. It doesn't silence anything: Sonde only alerts when an incident opens and when it resolves.
 - **Resolved** automatically when the monitor passes a check again (or a heartbeat ping arrives). A recovery alert
   with the downtime goes out.
 
-A monitor has at most one unresolved incident at a time. Groups have no incidents of their own: a group's page lists
-its members' incidents.
+A resource has at most one unresolved incident at a time. Monitors have no incidents of their own: a monitor's page
+lists its resources' incidents.
 
 ## What an incident records
 
