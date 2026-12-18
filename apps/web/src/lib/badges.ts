@@ -1,17 +1,50 @@
-// Shields-style "flat" SVG badges served by /api/badge. Pure, so client-safe.
+// Shields-style SVG badges served by /api/badge. Pure, so client-safe.
 import { formatUptime } from "./analytics-format";
 
 type Status = "pending" | "up" | "down" | "paused";
 
 export const BADGE_KINDS = ["status", "uptime"] as const;
+export const BADGE_STYLES = ["flat", "flat-square", "for-the-badge"] as const;
+
+export type BadgeStyle = (typeof BADGE_STYLES)[number];
+
+// Colors are "#rrggbb", as toBadgeColor returns them. `color` replaces the message's own color.
+export interface BadgeOptions {
+  style?: BadgeStyle;
+  color?: string;
+  labelColor?: string;
+}
 
 export const GREY = "#9f9f9f";
+const DARK_GREY = "#555555";
 const BRIGHT_GREEN = "#44cc11";
 const GREEN = "#97ca00";
 const YELLOW = "#dfb317";
 const RED = "#e05d44";
 
 const STATUS_COLORS: Record<Status, string> = { up: BRIGHT_GREEN, down: RED, paused: GREY, pending: GREY };
+
+// shields.io's color names, so its badge URLs carry over.
+const NAMED_COLORS = new Map([
+  ["brightgreen", BRIGHT_GREEN],
+  ["green", GREEN],
+  ["yellowgreen", "#a4a61d"],
+  ["yellow", YELLOW],
+  ["orange", "#fe7d37"],
+  ["red", RED],
+  ["blue", "#007ec6"],
+  ["grey", DARK_GREY],
+  ["gray", DARK_GREY],
+  ["lightgrey", GREY],
+  ["lightgray", GREY],
+]);
+
+// for-the-badge: taller, capitals, letter-spaced, bold message, no text shadow.
+const STYLES: Record<BadgeStyle, { height: number; radius: number; padding: number; fontSize: number; baseline: number; caps: boolean }> = {
+  flat: { height: 20, radius: 3, padding: 5, fontSize: 11, baseline: 14, caps: false },
+  "flat-square": { height: 20, radius: 0, padding: 5, fontSize: 11, baseline: 14, caps: false },
+  "for-the-badge": { height: 28, radius: 0, padding: 9, fontSize: 10, baseline: 17.5, caps: true },
+};
 
 // Verdana 11px advance widths, roughly; anything else counts as 6.8. textLength fits the real glyphs to the total.
 // shortcut: wide scripts (CJK, emoji) come out squeezed; use a real font table if non-Latin labels matter.
@@ -34,42 +67,75 @@ export function textWidth(text: string) {
   return Math.ceil(width);
 }
 
-function escapeXml(text: string) {
+// for-the-badge text is 10px with 1.25px letter-spacing, and bold runs about 10% wider.
+function measure(text: string, caps: boolean, bold: boolean) {
+  return caps ? Math.ceil((textWidth(text) * 10 * (bold ? 1.1 : 1)) / 11 + 1.25 * Array.from(text).length) : textWidth(text);
+}
+
+export function escapeXml(text: string) {
   return text.replace(/[&<>"']/g, (char) => XML_ESCAPES[char] ?? char);
 }
 
-function badgeText(center: number, length: number, text: string) {
-  const attrs = `x="${String(center)}" textLength="${String(length)}"`;
+// A shields.io color name, or 3 or 6 hex digits with or without "#", as "#rrggbb". Null for anything else.
+export function toBadgeColor(value: string) {
+  const color = value.trim().toLowerCase();
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/.exec(color)?.[1];
 
-  return `<text ${attrs} y="15" fill="#010101" fill-opacity=".3">${text}</text><text ${attrs} y="14">${text}</text>`;
+  if (hex === undefined) {
+    return NAMED_COLORS.get(color) ?? null;
+  }
+
+  return `#${hex.length === 3 ? hex.replace(/./g, "$&$&") : hex}`;
 }
 
-export function renderBadge(label: string, message: string, color: string) {
+// Dark text on light backgrounds, like shields.io; its 0.69 cut-off keeps white text on its yellow.
+function textColors(background: string) {
+  const rgb = Number.parseInt(background.slice(1), 16);
+  const brightness = ((rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114) / 255_000;
+
+  return brightness > 0.69 ? { fill: "#333", shadow: "#ccc" } : { fill: "#fff", shadow: "#010101" };
+}
+
+export function renderBadge(label: string, message: string, color: string, options: BadgeOptions = {}) {
+  const { height, radius, padding, fontSize, baseline, caps } = STYLES[options.style ?? "flat"];
+  const labelColor = options.labelColor ?? DARK_GREY;
+  const messageColor = options.color ?? color;
   // The label comes from the query string. Control characters are invalid in XML: dropped, not escaped.
   const cleanLabel = label.replace(/\p{Cc}/gu, "");
   const cleanMessage = message.replace(/\p{Cc}/gu, "");
-  const labelLength = textWidth(cleanLabel);
-  const messageLength = textWidth(cleanMessage);
-  const labelWidth = labelLength + 10;
-  const width = labelWidth + messageLength + 10;
-  const [labelText, messageText] = [escapeXml(cleanLabel), escapeXml(cleanMessage)];
-  const title = `${labelText}: ${messageText}`;
+  // Capitalized before measuring: "ß" becomes "SS".
+  const [labelShown, messageShown] = caps ? [cleanLabel.toUpperCase(), cleanMessage.toUpperCase()] : [cleanLabel, cleanMessage];
+  const labelLength = measure(labelShown, caps, false);
+  const messageLength = measure(messageShown, caps, caps);
+  const labelWidth = labelLength + 2 * padding;
+  const width = labelWidth + messageLength + 2 * padding;
+  const title = `${escapeXml(cleanLabel)}: ${escapeXml(cleanMessage)}`;
+  const size = `width="${String(width)}" height="${String(height)}"`;
+
+  const text = (center: number, length: number, shown: string, background: string, bold: boolean) => {
+    const { fill, shadow } = textColors(background);
+    const attrs = `x="${String(center)}" textLength="${String(length)}"${bold ? ' font-weight="bold"' : ""}`;
+    const escaped = escapeXml(shown);
+    const shadowText = caps ? "" : `<text ${attrs} y="${String(baseline + 1)}" fill="${shadow}" fill-opacity=".3">${escaped}</text>`;
+
+    return `${shadowText}<text ${attrs} y="${String(baseline)}" fill="${fill}">${escaped}</text>`;
+  };
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="20" role="img" aria-label="${title}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" ${size} role="img" aria-label="${title}">`,
     `<title>${title}</title>`,
-    `<clipPath id="r"><rect width="${String(width)}" height="20" rx="3" fill="#fff"/></clipPath>`,
-    `<g clip-path="url(#r)"><rect width="${String(labelWidth)}" height="20" fill="#555"/>`,
-    `<rect x="${String(labelWidth)}" width="${String(width - labelWidth)}" height="20" fill="${color}"/></g>`,
-    `<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">`,
-    badgeText(labelWidth / 2, labelLength, labelText),
-    badgeText(labelWidth + (width - labelWidth) / 2, messageLength, messageText),
+    `<clipPath id="r"><rect ${size} rx="${String(radius)}" fill="#fff"/></clipPath>`,
+    `<g clip-path="url(#r)"><rect width="${String(labelWidth)}" height="${String(height)}" fill="${labelColor}"/>`,
+    `<rect x="${String(labelWidth)}" width="${String(width - labelWidth)}" height="${String(height)}" fill="${messageColor}"/></g>`,
+    `<g text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="${String(fontSize)}">`,
+    text(labelWidth / 2, labelLength, labelShown, labelColor, false),
+    text(labelWidth + (width - labelWidth) / 2, messageLength, messageShown, messageColor, caps),
     `</g></svg>`,
   ].join("");
 }
 
-export function statusBadge(status: Status, label = "status") {
-  return renderBadge(label, status, STATUS_COLORS[status]);
+export function statusBadge(status: Status, label = "status", options: BadgeOptions = {}) {
+  return renderBadge(label, status, STATUS_COLORS[status], options);
 }
 
 function uptimeColor(ratio: number) {
@@ -85,6 +151,8 @@ function uptimeColor(ratio: number) {
 }
 
 // `ratio` is null without checks in the range.
-export function uptimeBadge(ratio: number | null, label: string) {
-  return ratio === null ? renderBadge(label, "no data", GREY) : renderBadge(label, formatUptime(ratio), uptimeColor(ratio));
+export function uptimeBadge(ratio: number | null, label: string, options: BadgeOptions = {}) {
+  return ratio === null
+    ? renderBadge(label, "no data", GREY, options)
+    : renderBadge(label, formatUptime(ratio), uptimeColor(ratio), options);
 }

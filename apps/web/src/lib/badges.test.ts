@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { renderBadge, statusBadge, textWidth, uptimeBadge } from "./badges";
+import { renderBadge, statusBadge, textWidth, toBadgeColor, uptimeBadge } from "./badges";
 
 void test("label text from the query string can't break out of the SVG", () => {
   const svg = renderBadge(`<script>alert("x")</script>&'`, "up", "#44cc11");
@@ -33,4 +33,40 @@ void test("uptime badges color by threshold and say when there is no data", () =
   assert.match(uptimeBadge(0.96, "x"), /#dfb317/);
   assert.match(uptimeBadge(0.5, "x"), /#e05d44/);
   assert.match(uptimeBadge(null, "x"), /<title>x: no data<\/title>/);
+});
+
+void test("colors are shields.io names or hex, normalized to #rrggbb, and nothing else", () => {
+  assert.equal(toBadgeColor("blue"), "#007ec6");
+  assert.equal(toBadgeColor(" Red "), "#e05d44");
+  assert.equal(toBadgeColor("4c1"), "#44cc11");
+  assert.equal(toBadgeColor("#FF8800"), "#ff8800");
+
+  // Anything else would land in an SVG attribute.
+  for (const bad of ["", "ff88", "#ff88000", "rgb(0,0,0)", '"/><script>', "constructor", "red;"]) {
+    assert.equal(toBadgeColor(bad), null, bad);
+  }
+});
+
+void test("color and labelColor replace the backgrounds, with dark text on light ones", () => {
+  const svg = statusBadge("down", "status", { color: "#ffffff", labelColor: "#000000" });
+
+  assert.match(svg, /<rect width="\d+" height="20" fill="#000000"\/>/);
+  assert.match(svg, /fill="#ffffff"\/><\/g>/);
+  assert.doesNotMatch(svg, /#e05d44/);
+  assert.match(svg, /y="14" fill="#333">down</);
+  assert.match(svg, /y="14" fill="#fff">status</);
+});
+
+void test("styles change the shape: flat-square has square corners, for-the-badge is tall capitals", () => {
+  assert.match(statusBadge("up"), /rx="3"/);
+  assert.match(statusBadge("up", "status", { style: "flat-square" }), /rx="0"/);
+
+  const svg = statusBadge("up", "api", { style: "for-the-badge" });
+
+  assert.match(svg, /height="28"/);
+  assert.match(svg, />API</);
+  assert.match(svg, /font-weight="bold"[^>]*>UP</);
+  // The title keeps the real text, and capitals drop the text shadow.
+  assert.match(svg, /<title>api: up<\/title>/);
+  assert.doesNotMatch(svg, /fill-opacity/);
 });

@@ -29,15 +29,22 @@ GET /api/badge/<monitor-id>/uptime?range=30d
 ```
 
 An SVG image of a monitor's status or uptime, for monitors with [badges](/guides/monitors/#badges) turned on. No
-sign-in needed. Optional query parameters: `range` (`24h`, `7d`, `30d` or `90d`; uptime only, default `30d`) and
-`label` (the left-hand text, up to 64 characters).
+sign-in needed. Optional query parameters:
+
+| Parameter | Values | Default |
+| :-- | :-- | :-- |
+| `range` | `24h`, `7d`, `30d` or `90d`; uptime only | `30d` |
+| `label` | The left-hand text, up to 64 characters | `status` or `<range> uptime` |
+| `style` | `flat`, `flat-square` or `for-the-badge` | `flat` |
+| `color` | The right-hand color: 3 or 6 hex digits, or a [color name](/guides/monitors/#badges) | By status or uptime |
+| `labelColor` | The left-hand color, in the same form | `555` |
 
 Errors are badges too, so an embed shows what went wrong rather than a broken image:
 
 | Status | Badge says | When |
 | :-- | :-- | :-- |
 | `200` | The status or uptime | |
-| `400` | `invalid` | Not a monitor id, an unknown badge type, or a bad `range` or `label`. |
+| `400` | `invalid` | Not a monitor id, an unknown badge type, or a bad parameter. |
 | `404` | `not found` | No such monitor, or its badges are off. |
 | `429` | `too many requests` | More than 120 badge requests a minute from one address (`X-Real-IP`). |
 | `503` | `unavailable` | Uptime only: ClickHouse didn't answer. |

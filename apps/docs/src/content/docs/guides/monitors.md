@@ -111,13 +111,18 @@ A badge is a small image with a monitor's or resource's live status or uptime, f
 ```
 
 Badges are off until an admin turns them on under **Badges** on the monitor's or resource's page. The card then
-shows each badge with a snippet to copy as Markdown, HTML or a plain URL. Turning badges off again makes every
-embedded copy show "not found".
+shows each badge with a snippet to copy as Markdown, HTML or a plain URL, and lets you pick the style, colors and
+labels with a live preview. Turning badges off again makes every embedded copy show "not found".
 
 - **Status** shows up, down, paused or pending. A monitor shows its [monitor status](#monitor-status).
 - **Uptime** shows the uptime over `range`: `24h`, `7d`, `30d` (the default) or `90d`. Without checks in the range it
   shows "no data".
 - Add `label=` to change the left-hand text, e.g. `?label=API` or `?range=7d&label=API%20uptime`. Up to 64 characters.
+- Add `style=` to change the shape: `flat` (the default), `flat-square` or `for-the-badge` (taller, in capitals).
+- Add `color=` to replace the right-hand color, which otherwise follows the status or uptime, and `labelColor=` to
+  replace the dark grey on the left. Use 3 or 6 hex digits (`4c1`, `ff8800`; a `#` must be written `%23`) or a
+  shields.io name: `brightgreen`, `green`, `yellowgreen`, `yellow`, `orange`, `red`, `blue`, `grey`, `lightgrey`.
+  Text turns dark on light colors. Error badges such as "not found" stay grey.
 
 Anyone with the link can see a badge, but it never shows the internal name, target or check errors. See
 [HTTP endpoints](/reference/endpoints/#badges) for caching and limits.
