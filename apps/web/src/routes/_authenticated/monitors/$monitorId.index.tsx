@@ -1,4 +1,4 @@
-import { Add01Icon, Alert02Icon, HeartCheckIcon, PercentCircleIcon, PulseRectangle01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Alert02Icon, ArrowLeft02Icon, HeartCheckIcon, PercentCircleIcon, PulseRectangle01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ANALYTICS_RANGES, RANGE_SPECS } from "@sonde/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -74,6 +74,7 @@ function MonitorDetail() {
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
+          {monitor.parentId ? <ParentLink monitorId={monitor.parentId} /> : null}
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold">{monitor.name}</h1>
             <StatusBadge status={monitor.status} />
@@ -101,6 +102,18 @@ function MonitorDetail() {
       {/* Keyed by monitor too: the route component stays mounted when moving between monitors. */}
       {isGroup ? null : <CheckLogs key={`${monitor.id}-${range}`} />}
     </>
+  );
+}
+
+// A resource's way back to its monitor. The name is only the label, so the link works before (or without) it.
+function ParentLink({ monitorId }: { monitorId: string }) {
+  const parent = useQuery(orpc.monitors.get.queryOptions({ input: { id: monitorId } }));
+
+  return (
+    <Link to="/monitors/$monitorId" params={{ monitorId }} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ms-2.5" })}>
+      <HugeiconsIcon icon={ArrowLeft02Icon} data-icon="inline-start" />
+      {parent.data?.name ?? "Monitor"}
+    </Link>
   );
 }
 
