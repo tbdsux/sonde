@@ -1,6 +1,6 @@
 ---
 title: HTTP endpoints
-description: The heartbeat and health endpoints, and the internal API.
+description: The heartbeat, badge and health endpoints, and the internal API.
 sidebar:
   order: 3
 ---
@@ -20,6 +20,30 @@ Marks a [heartbeat monitor](/guides/monitors/#heartbeat-monitors) as alive. No b
 | `429` | `Too many requests` | More than 60 pings a minute for this token (or nginx's per-IP limit). |
 
 A ping to a paused monitor still returns `200`.
+
+## Badges
+
+```
+GET /api/badge/<monitor-id>/status
+GET /api/badge/<monitor-id>/uptime?range=30d
+```
+
+An SVG image of a monitor's status or uptime, for monitors with [badges](/guides/monitors/#badges) turned on. No
+sign-in needed. Optional query parameters: `range` (`24h`, `7d`, `30d` or `90d`; uptime only, default `30d`) and
+`label` (the left-hand text, up to 64 characters).
+
+Errors are badges too, so an embed shows what went wrong rather than a broken image:
+
+| Status | Badge says | When |
+| :-- | :-- | :-- |
+| `200` | The status or uptime | |
+| `400` | `invalid` | Not a monitor id, an unknown badge type, or a bad `range` or `label`. |
+| `404` | `not found` | No such monitor, or its badges are off. |
+| `429` | `too many requests` | More than 120 badge requests a minute from one address (`X-Real-IP`). |
+| `503` | `unavailable` | Uptime only: ClickHouse didn't answer. |
+
+Responses carry `Cache-Control: public, max-age=60`, so browsers and image proxies such as GitHub's show a change
+within a minute or two.
 
 ## Dashboard health
 

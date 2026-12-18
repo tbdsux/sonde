@@ -91,6 +91,27 @@ A group collects monitors that belong together, such as the API, the database an
 - **Uptime** is the average of its members' uptime.
 - On a [status page](/guides/status-pages/), a group is a single line under one public name. Its members stay hidden.
 
+## Badges
+
+A badge is a small image with a monitor's live status or uptime, for a README, a wiki or your own site:
+
+```md
+![status](https://sonde.example.com/api/badge/<monitor-id>/status)
+![30d uptime](https://sonde.example.com/api/badge/<monitor-id>/uptime?range=30d)
+```
+
+Badges are off for every monitor until an admin turns them on under **Badges** on the monitor's page. The card then
+shows each badge with a snippet to copy as Markdown, HTML or a plain URL. Turning badges off again makes every
+embedded copy show "not found".
+
+- **Status** shows up, down, paused or pending. A group shows its [group status](#groups).
+- **Uptime** shows the uptime over `range`: `24h`, `7d`, `30d` (the default) or `90d`. Without checks in the range it
+  shows "no data".
+- Add `label=` to change the left-hand text, e.g. `?label=API` or `?range=7d&label=API%20uptime`. Up to 64 characters.
+
+Anyone with the link can see a badge, but it never shows the monitor's name, target or check errors. See
+[HTTP endpoints](/reference/endpoints/#badges) for caching and limits.
+
 ## Retries
 
 A failed HTTP or TCP check is not trusted at once. Sonde re-runs it 5 to 10 seconds later, up to **Retries before
